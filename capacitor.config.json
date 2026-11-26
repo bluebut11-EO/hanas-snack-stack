@@ -1,0 +1,13 @@
+{
+  "appId": "com.bluebut11.hanassnackstack",
+  "appName": "Hana's Snack Stack",
+  "webDir": "www",
+  "backgroundColor": "#FFF4E0",
+  "android": {
+    "backgroundColor": "#FFF4E0"
+  },
+  "ios": {
+    "backgroundColor": "#FFF4E0",
+    "contentInset": "never"
+  }
+}
