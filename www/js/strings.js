@@ -74,7 +74,7 @@ window.HSS_STR = {
     served: '주문 완료! +{c} 코인{fast}.', fastBonus: ' (빨리 맞힌 보너스!)',
     goodTry: '잘했어요! 정답은 {a} 이에요. (+2 코인, 이 문제는 나중에 다시 나와요.)',
     pickReward: '보상을 골라요:', undoPlus: '되돌리기 +1', spatulaPlus: '뒤집개 +1', backToTruck: '트럭으로 돌아가기',
-    paused: '⏸ 잠깐 멈춤', resume: '▶️ 계속하기', journal: '📖 이야기와 단골손님', shop: '🛒 트럭 꾸미기 가게', sound: '🔊 소리',
+    paused: '⏸ 잠깐 멈춤', resume: '▶️ 계속하기', journal: '📖 이야기·단골', shop: '🛒 트럭 꾸미기 가게', sound: '🔊 소리',
     how: '❓ 놀이 방법', newDay: '🔄 새 게임', parent: '👪 부모님 영역', language: '🌐 언어',
     license: '합치기 규칙은 Gabriele Cirulli의 2048(MIT 라이선스)에서 가져왔습니다.',
     backAgain: '한 번 더 누르면 게임을 나가요.', back: '◀ 뒤로', close: '닫기', yes: '네', no: '아니요',

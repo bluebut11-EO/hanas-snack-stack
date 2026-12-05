@@ -174,7 +174,7 @@ function createScene(canvas, opts) {
       ctx.strokeStyle = '#8A8F99'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = spin + k * 2.09; ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * 6, wy + Math.sin(a) * 6); } ctx.stroke();
     });
     // chimney
-    ctx.fillStyle = '#8A8F99'; ctx.fillRect(32, -116, 8, 14);
+    ctx.fillStyle = '#8A8F99'; ctx.fillRect(53, -116, 7, 14);
     ctx.restore();
     return { x0, base, s };
   }
@@ -225,7 +225,7 @@ function createScene(canvas, opts) {
     fireworks.forEach(p => { p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; p.vy += 30 * dt / 1000; p.vx *= .985; ctx.fillStyle = rgba(p.c, clamp(p.life, 0, 1)); ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 7); ctx.fill(); });
   }
   function drawPuffs(tk, dt) {
-    if (!focus && Math.random() < .03 * dt / 16) puffs.push({ x: tk.x0 + 36 * tk.s, y: tk.base - 118 * tk.s, r: 3, a: .5 });
+    if (!focus && Math.random() < .03 * dt / 16) puffs.push({ x: tk.x0 + 56 * tk.s, y: tk.base - 118 * tk.s, r: 3, a: .5 });
     if (drive && Math.random() < .3) puffs.push({ x: tk.x0 - 72 * tk.s, y: tk.base - 10 * tk.s, r: 3, a: .5, back: true });
     puffs = puffs.filter(p => (p.a -= dt / 2600) > 0);
     puffs.forEach(p => { p.y -= dt / 1000 * (p.back ? 4 : 14); p.x -= dt / 1000 * (p.back ? 30 : 4); p.r += dt / 1000 * 6; ctx.fillStyle = `rgba(255,255,255,${p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); });
