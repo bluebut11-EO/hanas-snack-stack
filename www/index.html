@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#FFF4E0">
+<meta name="theme-color" content="#FFE9CC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Snack Stack">
 <meta name="description" content="Hana's Snack Stack: slide and merge snacks, answer customer orders, learn grade 2-3 math and English.">
@@ -13,121 +13,203 @@
 <title>Hana's Snack Stack</title>
 <style>
   :root {
-    --bg: #FFF4E0; --ink: #3B2A1A; --muted: #8A6E52; --board: #C9A27A; --cell: #E8D3B5;
+    --page-top: #FFE9CC; --page-bot: #FFF6E8;
+    --ink: #3B2A1A; --muted: #8A6E52; --cell: #E8D3B5;
     --accent: #E8573C; --good: #2F9E5B; --bad: #D1453B; --card: #FFFDF8;
-    --gap: 2.4%; --cellsize: calc((100% - 5 * var(--gap)) / 4);
-    --r: 14px;
+    --gap: 2.4%; --cellsize: calc((100% - 5 * var(--gap)) / 4); --cs: 80px;
+    --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif; overscroll-behavior: none; }
-  body { display: flex; justify-content: center; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
-  .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 10px; padding: 10px 0 16px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  h1 { font-size: 22px; margin: 0; line-height: 1.1; }
-  h1 small { display: block; font-size: 12px; color: var(--muted); font-weight: normal; }
-  .stats { display: flex; gap: 6px; }
-  .stat { background: var(--board); color: #fff; border-radius: 10px; padding: 4px 10px; text-align: center; min-width: 62px; }
-  .stat b { display: block; font-size: 18px; }
-  .stat span { font-size: 10px; letter-spacing: .5px; text-transform: uppercase; opacity: .85; }
-  .bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  button { font: inherit; border: 0; border-radius: 10px; cursor: pointer; color: inherit; }
-  .btn { background: var(--card); box-shadow: 0 2px 0 #d8c3a5; padding: 8px 12px; font-size: 15px; }
-  .btn:active { transform: translateY(2px); box-shadow: none; }
-  .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 3px 0 #b33f29; }
+  html, body { margin: 0; height: 100%; color: var(--ink); overscroll-behavior: none;
+    font-family: "Trebuchet MS", "Avenir Next", system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  body { background: linear-gradient(180deg, var(--page-top), var(--page-bot)); display: flex; justify-content: center; overflow: hidden;
+    padding: var(--sat) max(10px, env(safe-area-inset-right)) var(--sab) max(10px, env(safe-area-inset-left)); -webkit-user-select: none; user-select: none; }
+  button { font: inherit; border: 0; border-radius: 12px; cursor: pointer; color: inherit; touch-action: manipulation; }
+  .app { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 10px; }
+
+  /* Street scene */
+  .stage { position: relative; flex: 1 1 auto; min-height: 118px; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 4px 0 rgba(80,50,20,.12), 0 8px 18px rgba(80,50,20,.16); background: #9CC8F0; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; pointer-events: none; }
+  .goal { background: rgba(255,253,248,.9); border-radius: 12px; padding: 5px 10px 7px; font-size: 14px; font-weight: bold; max-width: 58%; box-shadow: 0 2px 0 rgba(0,0,0,.08); }
+  .goal .meter { height: 7px; background: var(--cell); border-radius: 99px; overflow: hidden; margin-top: 4px; display: flex; align-items: center; }
+  .goal .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #F2A93B, var(--accent)); border-radius: 99px; transition: width .3s; }
+  .goal small { display: block; font-weight: normal; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .stats { display: flex; gap: 5px; }
+  .stat { background: rgba(59,42,26,.74); color: #fff; border-radius: 10px; padding: 3px 8px; text-align: center; min-width: 50px; }
+  .stat b { display: block; font-size: 16px; line-height: 1.15; }
+  .stat span { font-size: 9px; letter-spacing: .4px; text-transform: uppercase; opacity: .85; }
+  .stat.bump b { animation: bump .45s ease; }
+  @keyframes bump { 40% { transform: scale(1.35); color: #FFE27A; } }
+
+  /* Snack ladder (progress + collection) */
+  .ladder { display: flex; justify-content: space-between; gap: 2px; background: rgba(255,253,248,.7); border-radius: 12px; padding: 4px 6px; }
+  .ladder span { font-size: 19px; line-height: 1.2; filter: grayscale(1); opacity: .3; transition: all .3s; }
+  .ladder span.got { filter: none; opacity: 1; }
+  .ladder span.next { filter: none; opacity: .75; animation: breathe 2.2s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.18); } }
+
+  .bar { display: flex; align-items: center; gap: 6px; }
+  .btn { background: var(--card); box-shadow: 0 3px 0 #d8c3a5; padding: 8px 12px; font-size: 15px; min-height: 42px; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d8c3a5; }
+  .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 3px 0 #b33f29; font-weight: bold; }
   .btn[disabled] { opacity: .4; pointer-events: none; }
   .power { display: inline-flex; align-items: center; gap: 4px; }
   .power .count { background: var(--accent); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 12px; }
   .spacer { flex: 1; }
   .timer { font-size: 13px; color: var(--muted); }
-  .orders { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 12px; padding: 8px 10px; font-size: 14px; }
-  .orders .truck { font-size: 26px; }
-  .meter { flex: 1; height: 10px; background: var(--cell); border-radius: 99px; overflow: hidden; }
-  .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
-  .board { position: relative; width: 100%; aspect-ratio: 1; background: var(--board); border-radius: var(--r); touch-action: none; user-select: none; }
-  .cell, .tile { position: absolute; width: var(--cellsize); height: var(--cellsize); border-radius: 10px; }
-  .cell { background: var(--cell); opacity: .55; }
-  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; transition: left .1s ease-in-out, top .1s ease-in-out; z-index: 2; }
-  .tile .e { font-size: min(9vw, 40px); line-height: 1; }
-  .tile .n { font-weight: bold; font-size: min(4.2vw, 18px); margin-top: 2px; }
-  .tile.new { animation: appear .2s ease .1s backwards; }
-  .tile.merged { animation: pop .2s ease .1s backwards; z-index: 3; }
-  .tile.pick { outline: 4px dashed var(--accent); outline-offset: -4px; cursor: pointer; }
+
+  /* Board: a wooden grill counter with 2.5D snack blocks */
+  .boardWrap { position: relative; width: min(100%, calc(100vh - 300px - var(--sat) - var(--sab))); aspect-ratio: 1; align-self: center; flex: none; min-width: 240px; }
+  @supports (height: 100dvh) { .boardWrap { width: min(100%, calc(100dvh - 300px - var(--sat) - var(--sab))); } }
+  .board { position: absolute; inset: 0; border-radius: 18px; touch-action: none;
+    background: linear-gradient(180deg, #C99A6A, #A87749); box-shadow: inset 0 3px 0 rgba(255,255,255,.25), inset 0 -6px 0 rgba(0,0,0,.18), 0 6px 14px rgba(80,50,20,.25); }
+  .cell, .tile { position: absolute; width: var(--cellsize); height: var(--cellsize); border-radius: calc(var(--cs) * .17); }
+  .cell { background: rgba(80,45,20,.22); box-shadow: inset 0 3px 6px rgba(0,0,0,.2); }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2;
+    background: radial-gradient(120% 90% at 30% 12%, rgba(255,255,255,.6), rgba(255,255,255,0) 55%), var(--c);
+    box-shadow: inset 0 calc(var(--cs) * -.07) 0 rgba(0,0,0,.16), inset 0 2px 0 rgba(255,255,255,.65), 0 3px 5px rgba(60,30,10,.28);
+    transition: left .11s cubic-bezier(.3,.7,.4,1), top .11s cubic-bezier(.3,.7,.4,1); }
+  .tile .e { font-size: calc(var(--cs) * .48); line-height: 1; filter: drop-shadow(0 2px 0 rgba(0,0,0,.15)); margin-top: -4%; }
+  .tile .n { font-weight: bold; font-size: calc(var(--cs) * .16); margin-top: 3%; padding: 0 6px; border-radius: 99px; background: rgba(255,255,255,.35); }
+  .tile.big { box-shadow: inset 0 calc(var(--cs) * -.07) 0 rgba(0,0,0,.16), inset 0 2px 0 rgba(255,255,255,.65), 0 3px 5px rgba(60,30,10,.28), 0 0 calc(var(--cs) * .18) rgba(255,200,80,.65); }
+  .tile.new { animation: appear .24s cubic-bezier(.2,1.6,.4,1) .08s backwards; }
+  .tile.merged { animation: squish .34s ease .08s backwards; z-index: 3; }
+  .tile.pick { outline: 4px dashed var(--accent); outline-offset: -4px; cursor: pointer; animation: wiggle 1s ease-in-out infinite; }
   @keyframes appear { from { transform: scale(0); } to { transform: scale(1); } }
-  @keyframes pop { 0% { transform: scale(0); } 50% { transform: scale(1.18); } 100% { transform: scale(1); } }
-  .hint { text-align: center; font-size: 13px; color: var(--muted); min-height: 18px; }
-  .overlay { position: fixed; inset: 0; background: rgba(59,42,26,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  @keyframes squish { 0% { transform: scale(.7); } 35% { transform: scale(1.22, .86); } 60% { transform: scale(.92, 1.1); } 80% { transform: scale(1.05, .97); } 100% { transform: scale(1); } }
+  @keyframes wiggle { 50% { transform: rotate(3deg); } }
+  #fx { position: absolute; left: -24px; top: -24px; width: calc(100% + 48px); height: calc(100% + 48px); pointer-events: none; z-index: 6; }
+  .coach { position: absolute; z-index: 7; font-size: calc(var(--cs) * .6); pointer-events: none; display: none; top: 54%; left: 72%; filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); }
+  .coach.show { display: block; animation: swipe 1.8s ease-in-out infinite; }
+  @keyframes swipe { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateX(calc(var(--cs) * -2.4)); opacity: 1; } 100% { transform: translateX(calc(var(--cs) * -2.4)); opacity: 0; } }
+  .hint { text-align: center; font-size: 14px; color: var(--ink); min-height: 20px; font-weight: bold; }
+
+  /* Overlays */
+  .overlay { position: fixed; inset: 0; background: rgba(59,42,26,.5); display: none; align-items: center; justify-content: center; z-index: 50;
+    padding: calc(12px + var(--sat)) 12px calc(12px + var(--sab)); }
   .overlay.show { display: flex; }
-  .card { background: var(--card); border-radius: 18px; padding: 18px; width: 100%; max-width: 440px; max-height: 92vh; overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-  .card h2 { margin: 0 0 6px; font-size: 20px; }
+  .overlay.show .card { animation: cardIn .22s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes cardIn { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+  #qOverlay { align-items: flex-end; background: linear-gradient(180deg, rgba(59,42,26,0) 0%, rgba(59,42,26,.15) 28%, rgba(59,42,26,.6) 55%); }
+  .card { background: var(--card); border-radius: 22px; padding: 18px; width: 100%; max-width: 440px; max-height: 100%; overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+  .card h2 { margin: 0 0 8px; font-size: 21px; }
   .who { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .who .face { font-size: 40px; }
-  .bubble { background: #FFF1D6; border-radius: 12px; padding: 10px 12px; font-size: 18px; line-height: 1.35; }
+  .who .face { font-size: 42px; line-height: 1; }
+  .bubble { position: relative; background: #FFF1D6; border-radius: 14px; padding: 10px 12px; font-size: 18px; line-height: 1.4; }
   .tag { display: inline-block; font-size: 11px; background: var(--cell); border-radius: 99px; padding: 2px 8px; margin-bottom: 6px; color: var(--muted); }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .choice { background: #fff; border: 3px solid var(--cell); padding: 14px 8px; font-size: 20px; font-weight: bold; min-height: 58px; }
-  .choice.right { border-color: var(--good); background: #E3F6EA; }
+  .choice { background: #fff; border: 3px solid var(--cell); padding: 12px 8px; font-size: 20px; font-weight: bold; min-height: 56px; box-shadow: 0 3px 0 #e2cfb0; }
+  .choice:active { transform: translateY(2px); }
+  .choice.right { border-color: var(--good); background: #E3F6EA; animation: bump .4s; }
   .choice.wrong { border-color: var(--bad); background: #FBE4E2; }
-  .explain { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 16px; line-height: 1.4; display: none; }
+  .explain { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 16px; line-height: 1.45; display: none; }
   .explain.good { background: #E3F6EA; display: block; }
-  .explain.bad { background: #FBE4E2; display: block; }
+  .explain.bad { background: #FFF0DC; display: block; }
+  .explain .x { display: block; margin-top: 4px; }
   .rewards { display: none; gap: 10px; margin-top: 12px; }
   .rewards.show { display: grid; grid-template-columns: 1fr 1fr; }
-  .reward { background: #fff; border: 3px solid var(--accent); padding: 12px 6px; font-size: 15px; }
+  .reward { background: #fff; border: 3px solid var(--accent); padding: 10px 6px; font-size: 15px; font-weight: bold; }
   .reward b { display: block; font-size: 28px; }
   .row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
   .row .btn { flex: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .grid2 .btn { text-align: left; }
+  .story .face { font-size: 64px; }
+  .story .bubble { font-size: 19px; min-height: 84px; }
+  .chip { display: inline-block; background: #FFE7A8; border-radius: 99px; padding: 3px 10px; font-size: 13px; font-weight: bold; }
+  .newitem { text-align: center; margin-top: 10px; font-size: 16px; font-weight: bold; }
+  .newitem .e { font-size: 44px; display: block; animation: squish .5s ease; }
+  .dots { text-align: center; margin-top: 8px; color: var(--muted); letter-spacing: 4px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
   td, th { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--cell); }
   .small { font-size: 12px; color: var(--muted); }
-  select { font: inherit; padding: 6px; border-radius: 8px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); justify-content: center; }
+  select, input[type=range] { font: inherit; }
+  select { padding: 6px; border-radius: 8px; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #F1E4CF; }
+  .item .sw { width: 26px; height: 26px; border-radius: 8px; flex: none; }
+  .item .nm { flex: 1; }
+  .item .btn { min-height: 34px; padding: 4px 10px; font-size: 14px; }
+  .slider { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+  .slider label { width: 110px; }
+  .slider input { flex: 1; accent-color: var(--accent); height: 30px; }
+  .lang { display: flex; gap: 8px; margin-top: 8px; }
+  .lang .btn { flex: 1; }
+  .lang .btn.on { outline: 3px solid var(--accent); }
+  .shake { animation: shake .24s ease; }
+  @keyframes shake { 25% { transform: translate(var(--sx), 1px); } 50% { transform: translate(calc(var(--sx) * -1), -1px); } 75% { transform: translate(calc(var(--sx) * .5), 0); } }
+
+  /* Landscape phones: board on the left, scene and controls on the right */
+  @media (orientation: landscape) and (max-height: 620px) {
+    .app { max-width: 980px; display: grid; grid-template-columns: auto minmax(220px, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto; column-gap: 14px; row-gap: 6px; padding: 8px 0; }
+    .boardWrap { grid-column: 1; grid-row: 1 / span 4; width: calc(100vh - 16px - var(--sat) - var(--sab)); min-width: 0; }
+    @supports (height: 100dvh) { .boardWrap { width: calc(100dvh - 16px - var(--sat) - var(--sab)); } }
+    .stage { grid-column: 2; grid-row: 1; min-height: 0; }
+    .ladder { grid-column: 2; grid-row: 2; } .bar { grid-column: 2; grid-row: 3; } .hint { grid-column: 2; grid-row: 4; }
+    #qOverlay { align-items: center; background: rgba(59,42,26,.5); }
+    .card { max-width: 560px; }
+    .story .face { font-size: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile.merged, .tile.new, .ladder span.next, .shake, .tile.pick { animation: none !important; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
-    <h1>Hana's Snack Stack <small>Merge snacks · serve orders · learn</small></h1>
-    <div class="stats">
-      <div class="stat"><b id="score">0</b><span>Score</span></div>
-      <div class="stat"><b id="coins">0</b><span>Coins</span></div>
-    </div>
-  </header>
-
-  <div class="orders" aria-live="polite">
-    <span class="truck">🚚</span>
-    <div style="flex:1">
-      <div id="orderText">Next customer soon!</div>
-      <div class="meter"><i id="orderMeter"></i></div>
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="hud">
+      <div class="goal" aria-live="polite"><div id="orderText"></div><div class="meter"><i id="orderMeter"></i></div><small id="orderSub"></small></div>
+      <div class="stats">
+        <div class="stat"><b id="score">0</b><span id="lScore">Score</span></div>
+        <div class="stat" id="coinStat"><b id="coins">0</b><span id="lCoins">Coins</span></div>
+      </div>
     </div>
   </div>
-
+  <div class="ladder" id="ladder" aria-hidden="true"></div>
   <div class="bar">
-    <button class="btn power" id="undoBtn" title="Undo last move">↩️ Undo <span class="count" id="undoCount">0</span></button>
-    <button class="btn power" id="spatulaBtn" title="Remove one snack">🍳 Spatula <span class="count" id="spatulaCount">0</span></button>
+    <button class="btn power" id="undoBtn">↩️ <span id="lUndo">Undo</span> <span class="count" id="undoCount">0</span></button>
+    <button class="btn power" id="spatulaBtn">🍳 <span id="lSpatula">Spatula</span> <span class="count" id="spatulaCount">0</span></button>
     <span class="spacer"></span>
     <span class="timer" id="timer"></span>
-    <button class="btn" id="menuBtn" aria-label="Menu">☰</button>
+    <button class="btn" id="menuBtn" aria-label="Menu">⏸</button>
   </div>
-
-  <div class="board" id="board"></div>
-  <div class="hint" id="hint">Swipe (or use arrow keys) to slide. Two same snacks merge!</div>
-  <div class="legend" id="legend"></div>
+  <div class="boardWrap" id="boardWrap">
+    <div class="board" id="board"></div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div class="coach" id="coach">👆</div>
+  </div>
+  <div class="hint" id="hint"></div>
 </div>
 
 <!-- Customer question -->
 <div class="overlay" id="qOverlay">
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="qText">
-    <div class="who"><span class="face" id="qFace">🧒</span><div><b id="qName">Customer</b><div class="small" id="qSub">has an order question</div></div></div>
+    <div class="who"><span class="face" id="qFace">🧒</span><div><b id="qName">Customer</b><div class="small" id="qSub"></div></div></div>
     <span class="tag" id="qTag">Math</span>
-    <div class="bubble" id="qText"></div>
-    <div class="choices" id="qChoices"></div>
+    <div class="bubble" id="qText" lang="en"></div>
+    <div class="choices" id="qChoices" lang="en"></div>
     <div class="explain" id="qExplain"></div>
     <div class="rewards" id="qRewards">
-      <button class="reward" data-r="undo"><b>↩️</b>Undo +1</button>
-      <button class="reward" data-r="spatula"><b>🍳</b>Spatula +1</button>
+      <button class="reward" data-r="undo"><b>↩️</b><span id="lUndoPlus">Undo +1</span></button>
+      <button class="reward" data-r="spatula"><b>🍳</b><span id="lSpatulaPlus">Spatula +1</span></button>
     </div>
     <div class="row" id="qNextRow" style="display:none"><button class="btn primary" id="qNext">Back to the truck</button></div>
+  </div>
+</div>
+
+<!-- Story chapter -->
+<div class="overlay" id="sOverlay">
+  <div class="card story" role="dialog" aria-modal="true">
+    <span class="chip" id="sTag"></span>
+    <h2 id="sTitle" style="margin-top:6px"></h2>
+    <div class="who"><span class="face" id="sFace"></span><b id="sName"></b></div>
+    <div class="bubble" id="sLine"></div>
+    <div class="newitem" id="sItem"></div>
+    <div class="dots" id="sDots"></div>
+    <div class="row"><button class="btn primary" id="sNext"></button></div>
   </div>
 </div>
 
@@ -136,14 +218,18 @@
   <div class="card" id="mCard"></div>
 </div>
 
+<script src="js/strings.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
 <script>
 /*
  * Hana's Snack Stack
  * Slide-and-merge rules adapted from 2048 by Gabriele Cirulli (MIT License, see LICENSE).
- * Food tiles, customer questions, rewards, timer and parent report are original to this game.
+ * Food tiles, story, customer questions, rewards, timer and parent report are original to this game.
  */
 (() => {
 'use strict';
+const $ = id => document.getElementById(id);
 
 // ---------- Safe storage ----------
 const store = {
@@ -152,21 +238,50 @@ const store = {
   del(k) { try { localStorage.removeItem('hss.' + k); } catch (e) {} }
 };
 
+// ---------- Language (English by default; Korean is a choice in the menu) ----------
+let lang = store.get('lang', 'en') === 'ko' ? 'ko' : 'en';
+const STR = window.HSS_STR;
+function t(key, vars) {
+  let v = STR[lang][key]; if (v == null) v = STR.en[key]; if (v == null) return key;
+  if (typeof v === 'string' && vars) v = v.replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
+  return v;
+}
+const tName = n => (STR[lang].names && STR[lang].names[n]) || n;
+const tSubj = s => STR[lang].subjects[s] || s;
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = t('appName');
+  $('lScore').textContent = t('score'); $('lCoins').textContent = t('coins');
+  $('lUndo').textContent = t('undo'); $('lSpatula').textContent = t('spatula');
+  $('lUndoPlus').textContent = t('undoPlus'); $('lSpatulaPlus').textContent = t('spatulaPlus');
+  $('qNext').textContent = t('backToTruck');
+  $('menuBtn').setAttribute('aria-label', t('paused'));
+}
+
 // ---------- Snacks ----------
 const SNACKS = {
-  2:    { e: '🍞', name: 'Bread',        bg: '#F7E7C6', fg: '#5B4126' },
-  4:    { e: '🧀', name: 'Cheese',       bg: '#F9DC8A', fg: '#5B4126' },
-  8:    { e: '🥬', name: 'Lettuce',      bg: '#B8E2A0', fg: '#2E4A1E' },
-  16:   { e: '🍅', name: 'Tomato',       bg: '#F7A38B', fg: '#fff' },
-  32:   { e: '🥓', name: 'Bacon',        bg: '#EE7E62', fg: '#fff' },
-  64:   { e: '🥚', name: 'Egg',          bg: '#F3C14E', fg: '#fff' },
-  128:  { e: '🥪', name: 'Sandwich',     bg: '#E9A23B', fg: '#fff' },
-  256:  { e: '🍔', name: 'Burger',       bg: '#E07B2E', fg: '#fff' },
-  512:  { e: '🌮', name: 'Taco',         bg: '#D55B2A', fg: '#fff' },
-  1024: { e: '🍕', name: 'Pizza',        bg: '#C8402A', fg: '#fff' },
-  2048: { e: '🏆', name: 'Golden Truck', bg: '#F2C230', fg: '#5B4126' }
+  2:    { e: '🍞', bg: '#F7E7C6', fg: '#5B4126' },
+  4:    { e: '🧀', bg: '#F9DC8A', fg: '#5B4126' },
+  8:    { e: '🥬', bg: '#B8E2A0', fg: '#2E4A1E' },
+  16:   { e: '🍅', bg: '#F7A38B', fg: '#5B2416' },
+  32:   { e: '🥓', bg: '#EE8E72', fg: '#4A1D10' },
+  64:   { e: '🥚', bg: '#F3C14E', fg: '#4A3510' },
+  128:  { e: '🥪', bg: '#E9A23B', fg: '#3F2608' },
+  256:  { e: '🍔', bg: '#E07B2E', fg: '#fff' },
+  512:  { e: '🌮', bg: '#D55B2A', fg: '#fff' },
+  1024: { e: '🍕', bg: '#C8402A', fg: '#fff' },
+  2048: { e: '🏆', bg: '#F2C230', fg: '#5B4126' }
 };
-const snack = v => SNACKS[v] || { e: '⭐', name: 'Super Snack', bg: '#7A4FD1', fg: '#fff' };
+const LEVELS = Object.keys(SNACKS).map(Number);
+const snack = v => Object.assign({ name: (STR[lang].snacks[v] || t('superSnack')) }, SNACKS[v] || { e: '⭐', bg: '#7A4FD1', fg: '#fff' });
+
+// ---------- Story chapters (text lives in js/strings.js) ----------
+const CHAPTERS = [8, 16, 32, 64, 128, 256, 512, 1024, 2048];
+const CH_WHO = { 0: ['Mrs. Rosa', '👵'], 8: ['Farmer Ben', '👨‍🌾'], 16: ['Ms. Lee', '👩‍🏫'], 32: ['Hajun', '👦'], 64: ['Coach Dee', '👩'],
+  128: ['Big Bob', '🧔'], 256: ['Big Bob', '🧔'], 512: ['Abuela Lupe', '🧓'], 1024: ['Mrs. Rosa', '👵'], 2048: ['Mrs. Rosa', '👵'] };
+// Regular customers, each with a small reason for visiting the truck
+const REGULARS = [['Mia', '👧'], ['Leo', '👦'], ['Ava', '👩'], ['Noah', '🧒'], ['Zoe', '👧'], ['Eli', '👨'], ['Ruby', '👵'], ['Sam', '🧑‍🚒'], ['Ivy', '👩'], ['Biscuit', '🐶'], ['Hajun', '👦']];
+const themeFor = v => v >= 2048 ? 4 : v >= 512 ? 3 : v >= 128 ? 2 : v >= 32 ? 1 : 0;
 
 // ---------- Grid & tiles (2048 rules) ----------
 const SIZE = 4;
@@ -179,10 +294,11 @@ function inBounds(c) { return c.x >= 0 && c.x < SIZE && c.y >= 0 && c.y < SIZE; 
 const VEC = { 0: { x: 0, y: -1 }, 1: { x: 1, y: 0 }, 2: { x: 0, y: 1 }, 3: { x: -1, y: 0 } };
 
 let S; // game state
-function newGame() {
-  S = { grid: emptyGrid(), score: 0, over: false, won: false, keep: false, moves: 0,
-        best: 0, levelsSeen: [], orderProgress: 0 };
-  addRandom(); addRandom();
+let history = [];
+function newGame(tutorial) {
+  S = { grid: emptyGrid(), score: 0, over: false, won: false, keep: false, moves: 0, best: 0, levelsSeen: [], orderProgress: 0 };
+  if (tutorial) { S.grid[1][2] = Tile(1, 2, 2); S.grid[3][2] = Tile(3, 2, 2); S.best = 2; }
+  else { addRandom(); addRandom(); S.best = Math.max(...cells(S.grid).filter(c => c.t).map(c => c.t.v)); }
   history = [];
 }
 function addRandom() {
@@ -193,124 +309,157 @@ function addRandom() {
 function movesAvailable() {
   if (freeCells(S.grid).length) return true;
   for (let x = 0; x < SIZE; x++) for (let y = 0; y < SIZE; y++) {
-    const t = S.grid[x][y];
+    const tl = S.grid[x][y];
     for (let d = 0; d < 4; d++) { const n = { x: x + VEC[d].x, y: y + VEC[d].y };
-      if (inBounds(n) && S.grid[n.x][n.y] && S.grid[n.x][n.y].v === t.v) return true; }
+      if (inBounds(n) && S.grid[n.x][n.y] && S.grid[n.x][n.y].v === tl.v) return true; }
   }
   return false;
 }
-let history = [];
 function snapshot() {
-  return JSON.stringify({ g: S.grid.map(col => col.map(t => t && { x: t.x, y: t.y, v: t.v })), score: S.score,
+  return JSON.stringify({ g: S.grid.map(col => col.map(tl => tl && { x: tl.x, y: tl.y, v: tl.v })), score: S.score,
     best: S.best, levelsSeen: S.levelsSeen, orderProgress: S.orderProgress, moves: S.moves, won: S.won, keep: S.keep });
 }
 function restore(snap) {
   const o = JSON.parse(snap);
-  S.grid = o.g.map(col => col.map(t => t && Object.assign(Tile(t.x, t.y, t.v), { isNew: false })));
+  S.grid = o.g.map(col => col.map(tl => tl && Object.assign(Tile(tl.x, tl.y, tl.v), { isNew: false })));
   Object.assign(S, { score: o.score, best: o.best, levelsSeen: o.levelsSeen, orderProgress: o.orderProgress, moves: o.moves, won: o.won, keep: o.keep, over: false });
 }
 
+let streak = 0, tutorial = false, driving = false;
 function move(dir) {
   if (busy() || S.over || (S.won && !S.keep)) return;
   const vec = VEC[dir];
   const xs = [...Array(SIZE).keys()], ys = [...Array(SIZE).keys()];
   if (vec.x === 1) xs.reverse(); if (vec.y === 1) ys.reverse();
   const before = snapshot();
-  let moved = false, gained = 0; const newLevels = [];
+  let moved = false, gained = 0; const newLevels = [], merges = [];
   cells(S.grid).forEach(c => { if (c.t) { c.t.from = null; c.t.isNew = false; c.t.prev = { x: c.t.x, y: c.t.y }; } });
   for (const x of xs) for (const y of ys) {
-    const t = S.grid[x][y]; if (!t) continue;
+    const tl = S.grid[x][y]; if (!tl) continue;
     let prev = { x, y }, cur = { x: x + vec.x, y: y + vec.y };
     while (inBounds(cur) && !S.grid[cur.x][cur.y]) { prev = cur; cur = { x: cur.x + vec.x, y: cur.y + vec.y }; }
     const next = inBounds(cur) ? S.grid[cur.x][cur.y] : null;
-    if (next && next.v === t.v && !next.from) {
-      const m = Tile(cur.x, cur.y, t.v * 2); m.isNew = false; m.from = [t, next];
+    if (next && next.v === tl.v && !next.from) {
+      const m = Tile(cur.x, cur.y, tl.v * 2); m.isNew = false; m.from = [tl, next];
       S.grid[x][y] = null; S.grid[cur.x][cur.y] = m;
-      t.x = cur.x; t.y = cur.y;
-      gained += m.v;
+      tl.x = cur.x; tl.y = cur.y;
+      gained += m.v; merges.push(m);
       if (m.v > S.best) { S.best = m.v; }
       if (m.v >= 8 && !S.levelsSeen.includes(m.v)) { S.levelsSeen.push(m.v); newLevels.push(m.v); }
       if (m.v === 2048) S.won = true;
       moved = true;
     } else if (prev.x !== x || prev.y !== y) {
-      S.grid[x][y] = null; S.grid[prev.x][prev.y] = t; t.x = prev.x; t.y = prev.y; moved = true;
+      S.grid[x][y] = null; S.grid[prev.x][prev.y] = tl; tl.x = prev.x; tl.y = prev.y; moved = true;
     }
   }
-  if (!moved) { nudge(dir); return; }
+  if (!moved) {
+    nudge(dir); audio.sfx('bump');
+    if (!movesAvailable()) setTimeout(showOver, 150); // e.g. after "Use a power-up" without using one
+    return;
+  }
   history.push(before); if (history.length > 5) history.shift();
   S.score += gained; S.moves++;
   addRandom();
   if (!movesAvailable()) S.over = true;
-  sfx(gained ? 'merge' : 'slide');
+  streak = merges.length ? streak + 1 : 0;
+  if (!merges.length) audio.sfx('slide');
   // Orders: every new snack level calls a customer; otherwise the meter fills every 12 moves.
   S.orderProgress = Math.min(1, S.orderProgress + 1 / 12);
   render(); save();
-  if (newLevels.length) { const v = newLevels[newLevels.length - 1]; flash(`New snack: ${snack(v).e} ${snack(v).name}!`); }
-  if (S.won && !S.keep) return setTimeout(showWin, 350);
-  if (S.over) return setTimeout(showOver, 350);
-  if (newLevels.length || S.orderProgress >= 1) { S.orderProgress = 0; setTimeout(() => askQuestion(newLevels.length ? newLevels[newLevels.length - 1] : null), 260); }
+  mergeEffects(merges);
+  if (tutorial && merges.length) endTutorial();
+  const lv = newLevels.length ? Math.max(...newLevels) : 0;
+  if (S.won && !S.keep) return winSequence();
+  if (S.over) { if (lv) sceneSync(true); return setTimeout(showOver, 400); }
+  if (lv) { S.orderProgress = 0; save(); return levelUp(lv); }
+  if (S.orderProgress >= 1) { S.orderProgress = 0; save(); setTimeout(() => askQuestion(null), 260); }
   checkTime();
 }
 
 // ---------- Rendering ----------
-const boardEl = document.getElementById('board');
-const els = new Map();
+const boardEl = $('board'), wrapEl = $('boardWrap');
 function pos(n) { return `calc(var(--gap) + ${n} * (var(--cellsize) + var(--gap)))`; }
 function buildBoard() {
   boardEl.innerHTML = '';
   for (let x = 0; x < SIZE; x++) for (let y = 0; y < SIZE; y++) {
     const c = document.createElement('div'); c.className = 'cell'; c.style.left = pos(x); c.style.top = pos(y); boardEl.appendChild(c);
   }
-  els.clear();
 }
-function tileEl(t, cls) {
-  const d = document.createElement('div'); const s = snack(t.v);
-  d.className = 'tile ' + (cls || ''); d.style.background = s.bg; d.style.color = s.fg;
-  d.innerHTML = `<span class="e">${s.e}</span><span class="n">${t.v}</span>`;
-  d.setAttribute('aria-label', `${s.name} ${t.v}`);
-  d.dataset.x = t.x; d.dataset.y = t.y;
+function tileEl(tl, cls) {
+  const d = document.createElement('div'); const s = snack(tl.v);
+  d.className = 'tile ' + (cls || '') + (tl.v >= 128 ? ' big' : ''); d.style.setProperty('--c', s.bg); d.style.color = s.fg;
+  d.innerHTML = `<span class="e">${s.e}</span><span class="n">${tl.v}</span>`;
+  d.setAttribute('aria-label', `${s.name} ${tl.v}`);
+  d.dataset.x = tl.x; d.dataset.y = tl.y;
   return d;
 }
 function render() {
-  // Remove all tiles and redraw; animate moves by starting at previous positions.
+  // Redraw tiles; moves animate from previous positions. Animation state is cleared afterwards
+  // so later redraws (after a question, undo, ...) do not replay the last move.
   boardEl.querySelectorAll('.tile').forEach(e => e.remove());
   cells(S.grid).forEach(c => {
-    const t = c.t; if (!t) return;
-    if (t.from) {
-      t.from.forEach(src => { const e = tileEl(src); e.style.left = pos(src.prev ? src.prev.x : src.x); e.style.top = pos(src.prev ? src.prev.y : src.y); boardEl.appendChild(e);
-        requestAnimationFrame(() => requestAnimationFrame(() => { e.style.left = pos(t.x); e.style.top = pos(t.y); }));
+    const tl = c.t; if (!tl) return;
+    if (tl.from) {
+      tl.from.forEach(src => { const e = tileEl(src); e.style.left = pos(src.prev ? src.prev.x : src.x); e.style.top = pos(src.prev ? src.prev.y : src.y); boardEl.appendChild(e);
+        requestAnimationFrame(() => requestAnimationFrame(() => { e.style.left = pos(tl.x); e.style.top = pos(tl.y); }));
         setTimeout(() => e.remove(), 120); });
-      const m = tileEl(t, 'merged'); m.style.left = pos(t.x); m.style.top = pos(t.y); boardEl.appendChild(m);
-    } else if (t.prev && (t.prev.x !== t.x || t.prev.y !== t.y)) {
-      const e = tileEl(t); e.style.left = pos(t.prev.x); e.style.top = pos(t.prev.y); boardEl.appendChild(e);
-      requestAnimationFrame(() => requestAnimationFrame(() => { e.style.left = pos(t.x); e.style.top = pos(t.y); }));
+      const m = tileEl(tl, 'merged'); m.style.left = pos(tl.x); m.style.top = pos(tl.y); boardEl.appendChild(m);
+    } else if (tl.prev && (tl.prev.x !== tl.x || tl.prev.y !== tl.y)) {
+      const e = tileEl(tl); e.style.left = pos(tl.prev.x); e.style.top = pos(tl.prev.y); boardEl.appendChild(e);
+      requestAnimationFrame(() => requestAnimationFrame(() => { e.style.left = pos(tl.x); e.style.top = pos(tl.y); }));
     } else {
-      const e = tileEl(t, t.isNew ? 'new' : ''); e.style.left = pos(t.x); e.style.top = pos(t.y); boardEl.appendChild(e);
+      const e = tileEl(tl, tl.isNew ? 'new' : ''); e.style.left = pos(tl.x); e.style.top = pos(tl.y); boardEl.appendChild(e);
     }
+    tl.from = null; tl.prev = null; tl.isNew = false;
   });
-  document.getElementById('score').textContent = S.score;
-  document.getElementById('coins').textContent = P.coins;
-  document.getElementById('undoCount').textContent = P.undo;
-  document.getElementById('spatulaCount').textContent = P.spatula;
-  document.getElementById('undoBtn').disabled = !(P.undo > 0 && history.length);
-  document.getElementById('spatulaBtn').disabled = !(P.spatula > 0);
-  document.getElementById('orderMeter').style.width = Math.round(S.orderProgress * 100) + '%';
-  const next = Object.keys(SNACKS).map(Number).find(v => v > S.best && v >= 8);
-  document.getElementById('orderText').textContent = next ? `Make ${snack(next).e} ${snack(next).name} (${next}) for a customer order!` : 'Golden Truck unlocked! Keep cooking!';
+  if (picking) boardEl.querySelectorAll('.tile').forEach(e => e.classList.add('pick'));
+  renderHud();
+}
+function renderHud() {
+  $('score').textContent = S.score;
+  $('coins').textContent = P.coins;
+  $('undoCount').textContent = P.undo;
+  $('spatulaCount').textContent = P.spatula;
+  $('undoBtn').disabled = !(P.undo > 0 && history.length);
+  $('spatulaBtn').disabled = !(P.spatula > 0);
+  $('orderMeter').style.width = Math.round(S.orderProgress * 100) + '%';
+  const next = LEVELS.find(v => v > S.best && v >= 8);
+  $('orderText').textContent = next ? t('next', { e: snack(next).e, name: snack(next).name }) : t('allDone');
+  $('orderSub').textContent = '🛎️ ' + t('customerIn');
+  $('ladder').innerHTML = LEVELS.map(v => `<span class="${v <= S.best ? 'got' : v === next ? 'next' : ''}" title="${snack(v).name}">${SNACKS[v].e}</span>`).join('');
+  if (!busy()) audio.setMode(freeCells(S.grid).length <= 2 ? 'tense' : 'play');
 }
 function nudge(dir) { boardEl.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${VEC[dir].x * 6}px,${VEC[dir].y * 6}px)` }, { transform: 'translate(0,0)' }], { duration: 140 }); }
 let hintTimer;
-function flash(msg) { const h = document.getElementById('hint'); h.textContent = msg; clearTimeout(hintTimer); hintTimer = setTimeout(() => h.textContent = '', 2500); }
-function legend() {
-  document.getElementById('legend').innerHTML = Object.entries(SNACKS).map(([v, s]) => `<span>${s.e} ${v}</span>`).join('');
+function flash(msg, ms) { const h = $('hint'); h.textContent = msg; clearTimeout(hintTimer); if (msg) hintTimer = setTimeout(() => h.textContent = '', ms || 2600); }
+function cellCenter(x, y) {
+  const bw = wrapEl.clientWidth, gap = bw * .024, cs = (bw - 5 * gap) / 4;
+  return { x: 24 + gap + x * (cs + gap) + cs / 2, y: 24 + gap + y * (cs + gap) + cs / 2 };
 }
+function mergeEffects(merges) {
+  merges.forEach((m, i) => {
+    const c = cellCenter(m.x, m.y), s = snack(m.v);
+    setTimeout(() => { fx.burst(c.x, c.y, s.bg, m.v); fx.text(c.x, c.y - 10, '+' + m.v, '#FFFFFF', 16 + Math.min(10, Math.log2(m.v))); audio.merge(i + Math.max(0, streak - 1), m.v); }, 90 + i * 55);
+  });
+  const combo = merges.length + Math.max(0, streak - 1);
+  if (combo >= 3) setTimeout(() => { const bw = wrapEl.clientWidth; fx.text(bw / 2 + 24, bw * .18 + 24, t('combo', { n: combo }), '#FFE27A', 24); }, 160);
+  const top = merges.reduce((a, m) => Math.max(a, m.v), 0);
+  if (top >= 64) shake(top >= 512 ? 4 : top >= 128 ? 3 : 2);
+}
+function shake(px) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  wrapEl.style.setProperty('--sx', px + 'px'); wrapEl.classList.remove('shake'); void wrapEl.offsetWidth; wrapEl.classList.add('shake');
+}
+function sizeBoard() { const bw = wrapEl.clientWidth; wrapEl.style.setProperty('--cs', ((bw - 5 * bw * .024) / 4) + 'px'); }
 
-// ---------- Player profile (coins, powers, learning) ----------
+// ---------- Player profile (coins, powers, learning, story, truck) ----------
+const firstRun = !store.get('seenHow', false);
 const P = Object.assign({ coins: 0, undo: 1, spatula: 1, sessionMin: 20, skills: {}, log: [], review: [] }, store.get('profile', {}));
+P.served = P.served || {}; P.owned = P.owned || ['sun', 'none']; P.deco = P.deco || { paint: 'sun', topper: 'none' };
 function saveProfile() { store.set('profile', P); }
 function save() { store.set('game', { snap: snapshot(), over: S.over }); saveProfile(); }
 
-// ---------- Questions (grades 2-3) ----------
+// ---------- Questions (grades 2-3, always in English) ----------
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -320,8 +469,6 @@ function numChoices(ans, spread) {
   while (set.size < 4) set.add(ans + set.size * 3);
   return shuffle([...set]).map(String);
 }
-const NAMES = ['Mia', 'Leo', 'Ava', 'Noah', 'Zoe', 'Eli', 'Ruby', 'Sam', 'Ivy', 'Max', 'Hajun'];
-const FACES = ['🧒', '👧', '👦', '🧑', '👩', '👨', '👵', '👴', '🐻', '🐶'];
 
 // Each generator: level 1 (grade 2 easy) .. 3 (grade 3 stretch)
 const GEN = {
@@ -345,8 +492,8 @@ const GEN = {
     return { q: `Hana makes ${a} trays with ${b} sliders on each tray, then makes ${extra} more sliders. How many sliders?`, a: a * b + extra, c: numChoices(a * b + extra, b), x: `${a} × ${b} = ${a * b}, then ${a * b} + ${extra} = ${a * b + extra}.` };
   },
   'Money & Time': lv => {
-    if (lv === 1) { const q = rnd(1, 3), d = rnd(1, 4), n = rnd(0, 3); const t = q * 25 + d * 10 + n * 5;
-      return { q: `A customer pays with ${q} quarter${q > 1 ? 's' : ''}, ${d} dime${d > 1 ? 's' : ''} and ${n} nickel${n !== 1 ? 's' : ''}. How many cents?`, a: t, c: numChoices(t, 5).map(s => s + '¢'), ans: t + '¢', x: `Quarters ${q}×25 = ${q * 25}, dimes ${d}×10 = ${d * 10}, nickels ${n}×5 = ${n * 5}. Total ${t}¢.` }; }
+    if (lv === 1) { const q = rnd(1, 3), d = rnd(1, 4), n = rnd(0, 3); const tt = q * 25 + d * 10 + n * 5;
+      return { q: `A customer pays with ${q} quarter${q > 1 ? 's' : ''}, ${d} dime${d > 1 ? 's' : ''} and ${n} nickel${n !== 1 ? 's' : ''}. How many cents?`, a: tt, c: numChoices(tt, 5).map(s => s + '¢'), ans: tt + '¢', x: `Quarters ${q}×25 = ${q * 25}, dimes ${d}×10 = ${d * 10}, nickels ${n}×5 = ${n * 5}. Total ${tt}¢.` }; }
     if (lv === 2) { const price = pick([2, 3, 4, 5, 6]), pay = 10;
       return { q: `A sandwich costs $${price}. The customer pays with a $10 bill. How much change?`, a: pay - price, c: numChoices(pay - price, 1).map(s => '$' + s), ans: '$' + (pay - price), x: `$10 − $${price} = $${pay - price}. Count up from ${price} to 10.` }; }
     const h = rnd(1, 4), m = pick([10, 15, 20, 25, 30, 35, 40]), cook = pick([15, 20, 25, 35, 45]);
@@ -403,77 +550,141 @@ function makeQuestion() {
 }
 function accuracy(s) { const k = P.skills[s]; return k && k.total ? k.right / k.total : 0.5; }
 
-let current = null, answered = false;
-function askQuestion(level) {
+let current = null, answered = false, lastOk = false, lastRegular = '', person = null, qStart = 0;
+function askQuestion(level, who) {
   current = makeQuestion(); answered = false;
-  const name = pick(NAMES);
-  document.getElementById('qFace').textContent = name === 'Hajun' ? '👦' : pick(FACES);
-  document.getElementById('qName').textContent = name;
-  document.getElementById('qSub').textContent = level ? `wants your new ${snack(level).e} ${snack(level).name}!` : 'is waiting at the truck window';
-  document.getElementById('qTag').textContent = current.s + (current.review ? ' · Review' : '') + (GEN[current.s] ? ` · Level ${current.lv}` : '');
-  document.getElementById('qText').textContent = current.q;
-  const box = document.getElementById('qChoices'); box.innerHTML = '';
+  if (who) person = { n: who[0], f: who[1], story: true };
+  else { const pool = REGULARS.filter(r => r[0] !== lastRegular); const r = pick(pool); lastRegular = r[0]; person = { n: r[0], f: r[1] }; }
+  $('qFace').textContent = person.f;
+  $('qName').textContent = tName(person.n);
+  $('qSub').textContent = level ? t('wantsNew', { e: snack(level).e, name: snack(level).name }) : (STR[lang].regularsWhy[person.n] || '');
+  $('qTag').textContent = tSubj(current.s) + (current.review ? ' · ' + t('review') : '') + (GEN[current.s] ? ' · ' + t('level', { n: current.lv }) : '');
+  $('qText').textContent = current.q;
+  const box = $('qChoices'); box.innerHTML = '';
   current.c.forEach((c, i) => { const b = document.createElement('button'); b.className = 'choice'; b.textContent = c; b.dataset.k = i + 1;
     b.onclick = () => answer(b, c); box.appendChild(b); });
-  const ex = document.getElementById('qExplain'); ex.className = 'explain'; ex.textContent = '';
-  document.getElementById('qRewards').classList.remove('show');
-  document.getElementById('qNextRow').style.display = 'none';
-  document.getElementById('qOverlay').classList.add('show');
-  sfx('bell'); qStart = Date.now();
+  const ex = $('qExplain'); ex.className = 'explain'; ex.innerHTML = '';
+  $('qRewards').classList.remove('show');
+  $('qNextRow').style.display = 'none';
+  $('qOverlay').classList.add('show');
+  scene.customer(person.f); scene.setFocus(true);
+  audio.setMode('quiz'); audio.sfx('bell'); qStart = Date.now();
 }
-let qStart = 0;
 function answer(btn, choice) {
   if (answered) return; answered = true;
-  const ok = choice === current.a; const k = skill(current.s);
+  const ok = choice === current.a; const k = skill(current.s); lastOk = ok;
   k.total++; if (ok) { k.right++; k.streak++; } else { k.streak = 0; }
   if (GEN[current.s]) { if (ok && k.streak >= 3 && k.lv < 3) { k.lv++; k.streak = 0; } if (!ok && k.lv > 1 && accuracy(current.s) < 0.5) k.lv--; }
   P.log.push({ t: Date.now(), s: current.s, ok, q: current.q, a: current.a, x: current.x, ms: Date.now() - qStart });
   if (P.log.length > 300) P.log.shift();
   document.querySelectorAll('#qChoices .choice').forEach(b => { if (b.textContent === current.a) b.classList.add('right'); else if (b === btn) b.classList.add('wrong'); });
-  const ex = document.getElementById('qExplain');
+  const ex = $('qExplain'), xs = `<span class="x" lang="en">${esc(current.x)}</span>`;
   if (ok) {
     const fast = Date.now() - qStart < 12000; const coins = (current.review ? 15 : 10) + (fast ? 5 : 0);
-    P.coins += coins;
-    ex.className = 'explain good'; ex.textContent = `Order served! +${coins} coins${fast ? ' (fast bonus!)' : ''}. ${current.x}`;
-    document.getElementById('qRewards').classList.add('show'); sfx('good');
+    P.coins += coins; P.served[person.n] = (P.served[person.n] || 0) + 1;
+    ex.className = 'explain good'; ex.innerHTML = esc(t('served', { c: coins, fast: fast ? t('fastBonus') : '' })) + ' ' + esc(t('pickReward')) + xs;
+    $('qRewards').classList.add('show'); audio.sfx('good'); setTimeout(() => audio.sfx('coin'), 260); bumpCoins();
   } else {
     P.coins += 2; P.review.push({ s: current.s, q: current.q, c: shuffle([...current.c]), a: current.a, x: current.x, lv: current.lv, after: P.log.length + 3 });
     if (P.review.length > 20) P.review.shift();
-    ex.className = 'explain bad'; ex.textContent = `Good try! The answer is ${current.a}. ${current.x} (+2 coins, this one comes back later.)`;
-    document.getElementById('qNextRow').style.display = 'flex'; sfx('bad');
+    ex.className = 'explain bad'; ex.innerHTML = esc(t('goodTry', { a: current.a })) + xs;
+    $('qNextRow').style.display = 'flex'; audio.sfx('bad');
   }
-  saveProfile(); render();
+  saveProfile(); renderHud();
 }
-document.querySelectorAll('#qRewards .reward').forEach(b => b.onclick = () => { P[b.dataset.r]++; saveProfile(); closeQ(); });
-document.getElementById('qNext').onclick = closeQ;
-function closeQ() { document.getElementById('qOverlay').classList.remove('show'); current = null; render(); checkTime(); }
-const busy = () => document.getElementById('qOverlay').classList.contains('show') || document.getElementById('mOverlay').classList.contains('show') || picking;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function bumpCoins() { const el = $('coinStat'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+document.querySelectorAll('#qRewards .reward').forEach(b => b.onclick = () => { P[b.dataset.r]++; saveProfile(); audio.sfx('pop'); closeQ(); });
+$('qNext').onclick = closeQ;
+function closeQ() {
+  $('qOverlay').classList.remove('show'); current = null;
+  scene.customerLeave(lastOk); scene.setFocus(false);
+  render(); checkTime();
+}
+const isOpen = id => $(id).classList.contains('show');
+const busy = () => isOpen('qOverlay') || isOpen('mOverlay') || isOpen('sOverlay') || picking || driving;
+
+// ---------- New snack level: the truck drives on, the sky moves on, a chapter may play ----------
+function sceneSync(animate) {
+  const b = S.best || 2;
+  scene.setLevel(b, animate);
+  scene.setMenu(LEVELS.filter(v => v <= b && v >= 4).map(v => SNACKS[v].e));
+  scene.setBus(b >= 128, !animate);
+  scene.festival(b >= 2048 ? 1 : 0);
+  audio.setTheme(themeFor(b));
+}
+function sceneState() { return { busFlat: S && S.best === 256 }; }
+function levelUp(v) {
+  driving = true; audio.sfx('drive');
+  scene.drive(() => {
+    driving = false; sceneSync(true);
+    if (v === 256) scene.rain(true); if (v === 512) { scene.rain(false); scene.rainbow(true); }
+    const s = snack(v);
+    if (v > (P.story || 0)) showStory(v, () => askQuestion(v, CH_WHO[v]));
+    else { flash(t('newMenu', { e: s.e, name: s.name })); audio.sfx('chapter'); setTimeout(() => askQuestion(v), 350); }
+  });
+}
+function winSequence() {
+  driving = true; audio.sfx('drive');
+  scene.drive(() => {
+    driving = false; sceneSync(true); scene.festival(2); fx.confetti(); audio.sfx('chapter');
+    if (2048 > (P.story || 0)) showStory(2048, showWin); else setTimeout(showWin, 1200);
+  });
+}
+
+// ---------- Story overlay ----------
+let storyQ = null;
+function showStory(v, after, replay) {
+  const ch = t('ch')[v], who = CH_WHO[v]; let i = 0;
+  if (!replay) { if (v === 0) P.introSeen = true; else P.story = Math.max(P.story || 0, v); saveProfile(); }
+  $('sTag').textContent = v ? t('chapter', { n: CHAPTERS.indexOf(v) + 1 }) : t('story');
+  $('sTitle').textContent = ch.title; $('sFace').textContent = who[1]; $('sName').textContent = tName(who[0]);
+  $('sItem').innerHTML = v ? `<span class="e">${SNACKS[v].e}</span>${esc(t('newMenu', { e: '', name: snack(v).name }).replace(/\s+/g, ' '))}` : '';
+  const show = () => {
+    $('sLine').textContent = ch.lines[i];
+    $('sDots').textContent = ch.lines.map((_, k) => k === i ? '●' : '○').join('');
+    $('sNext').textContent = i < ch.lines.length - 1 ? t('nextLine') : (v === 0 ? t('letsCook') : v === 2048 || replay ? t('continueBtn') : t('serve'));
+    $('sItem').style.display = v && i === ch.lines.length - 1 ? 'block' : 'none';
+  };
+  storyQ = () => { audio.sfx('tap'); if (++i < ch.lines.length) show(); else { $('sOverlay').classList.remove('show'); storyQ = null; renderHud(); if (after) after(); } };
+  show(); $('sOverlay').classList.add('show'); audio.setMode('story'); if (!replay) audio.sfx('chapter');
+}
+$('sNext').onclick = e => { e.stopPropagation(); if (storyQ) storyQ(); };
+$('sOverlay').querySelector('.card').onclick = () => { if (storyQ) storyQ(); };
+
+// ---------- Tutorial (first minute) ----------
+function startTutorial() { tutorial = true; $('coach').classList.add('show'); flash(t('tutSwipe'), 600000); }
+function endTutorial() { tutorial = false; P.tut = true; saveProfile(); $('coach').classList.remove('show'); flash(t('tutDone'), 4000); }
 
 // ---------- Power-ups ----------
-document.getElementById('undoBtn').onclick = () => { if (P.undo > 0 && history.length && !busy()) { restore(history.pop()); P.undo--; render(); save(); flash('Undo!'); } };
+$('undoBtn').onclick = () => { if (P.undo > 0 && history.length && !busy()) { restore(history.pop()); P.undo--; render(); save(); sceneSync(true); flash(t('undoDone')); audio.sfx('pop'); } };
 let picking = false;
-document.getElementById('spatulaBtn').onclick = () => {
+$('spatulaBtn').onclick = () => {
   if (P.spatula <= 0 || (busy() && !picking)) return;
   if (picking) { picking = false; boardEl.querySelectorAll('.tile').forEach(e => e.classList.remove('pick')); flash(''); return; }
-  picking = true; flash('Tap a snack to scoop it off the grill.');
+  picking = true; flash(t('scoopHint'), 600000);
   boardEl.querySelectorAll('.tile').forEach(e => e.classList.add('pick'));
 };
 boardEl.addEventListener('click', e => {
-  if (!picking) return; const t = e.target.closest('.tile'); if (!t) return;
-  const x = +t.dataset.x, y = +t.dataset.y; if (!S.grid[x][y]) return;
-  history.push(snapshot()); S.grid[x][y] = null; P.spatula--; picking = false; S.over = false; render(); save(); flash('Scooped!'); sfx('slide');
+  if (!picking) return; const tEl = e.target.closest('.tile'); if (!tEl) return;
+  const x = +tEl.dataset.x, y = +tEl.dataset.y; if (!S.grid[x][y]) return;
+  const c = cellCenter(x, y); fx.burst(c.x, c.y, snack(S.grid[x][y].v).bg, 8);
+  history.push(snapshot()); S.grid[x][y] = null; P.spatula--; picking = false; S.over = false; render(); save(); flash(t('scooped')); audio.sfx('pop');
 });
 
 // ---------- Input ----------
 const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
 document.addEventListener('keydown', e => {
-  if (document.getElementById('qOverlay').classList.contains('show')) {
+  if (e.key === 'Escape') { onBack(); return; }
+  if (isOpen('sOverlay')) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (storyQ) storyQ(); } return; }
+  if (isOpen('qOverlay')) {
     const n = parseInt(e.key, 10); const b = document.querySelector(`#qChoices .choice[data-k="${n}"]`); if (b) b.click();
     if (e.key === 'Enter' && answered) { const r = document.querySelector('#qRewards.show .reward'); if (r) r.click(); else closeQ(); }
     return;
   }
+  if (isOpen('mOverlay')) return;
   if (e.key in KEYS) { e.preventDefault(); move(KEYS[e.key]); }
-  if (e.key === 'u') document.getElementById('undoBtn').click();
+  if (e.key === 'u') $('undoBtn').click();
 });
 let sx = null, sy = null;
 boardEl.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
@@ -482,104 +693,185 @@ boardEl.addEventListener('pointerup', e => {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
   move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
 });
+boardEl.addEventListener('pointercancel', () => { sx = sy = null; });
 boardEl.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+// Audio may only start after the first touch or key press (autoplay rules).
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => audio.unlock(), { capture: true }));
 
-// ---------- Sound ----------
-let ac = null; let muted = store.get('muted', false);
-function sfx(kind) {
-  if (muted) return;
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const notes = { slide: [[220, .04]], merge: [[440, .06], [660, .08]], bell: [[880, .1], [1175, .18]], good: [[523, .08], [659, .08], [784, .14]], bad: [[330, .12], [262, .18]] }[kind] || [];
-    let t = ac.currentTime;
-    notes.forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .9; });
-  } catch (e) {}
-}
-
-// ---------- Session timer (set by parent) ----------
-let sessionStart = Date.now(), timeUp = false, warned = false;
+// ---------- Session timer (set by parent; survives a quick reload) ----------
+const sess = store.get('session', null);
+let sessionStart = sess && Date.now() - sess.last < 15 * 60000 ? sess.start : Date.now(), timeUp = false, warned = false;
 function minutesLeft() { return P.sessionMin - (Date.now() - sessionStart) / 60000; }
 function tick() {
-  const el = document.getElementById('timer');
+  const el = $('timer');
+  store.set('session', { start: sessionStart, last: Date.now() });
   if (!P.sessionMin) { el.textContent = ''; return; }
   const m = Math.max(0, minutesLeft()); el.textContent = `⏱ ${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, '0')}`;
-  if (!warned && m <= P.sessionMin * 0.2) { warned = true; flash('Almost closing time! Finish your orders.'); }
+  if (!warned && m <= P.sessionMin * 0.2) { warned = true; flash(t('almostClosing')); }
 }
 function checkTime() { if (P.sessionMin && !timeUp && minutesLeft() <= 0 && !busy()) { timeUp = true; showClosing(); } }
-setInterval(() => { tick(); checkTime(); }, 1000);
+setInterval(() => { if (!document.hidden) { tick(); checkTime(); } }, 1000);
 
 // ---------- Menus ----------
-const M = document.getElementById('mOverlay'), MC = document.getElementById('mCard');
-function openM(html) { MC.innerHTML = html; M.classList.add('show'); }
-function closeM() { M.classList.remove('show'); }
+const M = $('mOverlay'), MC = $('mCard');
+let menuKind = '';
+function openM(html, kind) { MC.innerHTML = html; MC.scrollTop = 0; menuKind = kind || 'panel'; M.classList.add('show'); audio.setMode(kind === 'closing' ? 'paused' : 'story'); scene.pause(kind === 'pause'); }
+function closeM() { M.classList.remove('show'); menuKind = ''; scene.pause(false); renderHud(); }
+function on(id, fn) { const el = $(id); if (el) el.onclick = () => { audio.sfx('tap'); fn(); }; }
 function sessionSummary() {
   const since = P.log.filter(l => l.t >= sessionStart); const r = since.filter(l => l.ok).length;
-  return `<p>Orders this session: <b>${since.length}</b> · Correct: <b>${r}</b> · Best snack: ${snack(S.best || 2).e} ${S.best || 2}</p>`;
+  return `<p>${esc(t('summary', { n: since.length, r, e: snack(S.best || 2).e, v: S.best || 2 }))}</p>`;
 }
-function showWin() { openM(`<h2>🏆 Golden Truck!</h2><p>You made 2048. Hana's truck is famous!</p>${sessionSummary()}<div class="row"><button class="btn primary" id="keepBtn">Keep cooking</button><button class="btn" id="newBtn">New game</button></div>`);
-  document.getElementById('keepBtn').onclick = () => { S.keep = true; save(); closeM(); }; document.getElementById('newBtn').onclick = startNew; sfx('good'); }
+function showWin() { openM(`<h2>${t('winTitle')}</h2><p>${esc(t('winText'))}</p>${sessionSummary()}<div class="row"><button class="btn primary" id="keepBtn">${t('keep')}</button><button class="btn" id="newBtn">${t('newGame')}</button></div>`, 'end');
+  on('keepBtn', () => { S.keep = true; save(); closeM(); }); on('newBtn', startNew); audio.sfx('good'); }
 function showOver() {
+  if (isOpen('mOverlay')) return;
   const canSave = P.spatula > 0 || (P.undo > 0 && history.length);
-  openM(`<h2>The grill is full!</h2><p>Score <b>${S.score}</b> · Best snack ${snack(S.best || 2).e} ${S.best || 2}</p>${canSave ? '<p class="small">Tip: use ↩️ Undo or 🍳 Spatula to keep going.</p>' : ''}${sessionSummary()}<div class="row">${canSave ? '<button class="btn" id="contBtn">Use a power-up</button>' : ''}<button class="btn primary" id="newBtn">New game</button></div>`);
-  if (canSave) document.getElementById('contBtn').onclick = () => { S.over = false; closeM(); };
-  document.getElementById('newBtn').onclick = startNew;
+  openM(`<h2>${t('overTitle')}</h2><p>${esc(t('overText', { s: S.score, e: snack(S.best || 2).e, v: S.best || 2 }))}</p>${canSave ? `<p class="small">${esc(t('overTip'))}</p>` : ''}${sessionSummary()}<div class="row">${canSave ? `<button class="btn" id="contBtn">${t('usePower')}</button>` : ''}<button class="btn primary" id="newBtn">${t('newGame')}</button></div>`, 'end');
+  if (canSave) on('contBtn', () => { S.over = false; closeM(); });
+  on('newBtn', startNew);
 }
 function showClosing() {
-  openM(`<h2>🌙 Closing time!</h2><p>Great job today. The truck is parked until next time.</p>${sessionSummary()}<p class="small">Your game is saved. A grown-up can give more time in the Parent area.</p><div class="row"><button class="btn" id="parentBtn">Parent area</button></div>`);
-  document.getElementById('parentBtn').onclick = parentGate;
+  openM(`<h2>${t('closingTitle')}</h2><p>${esc(t('closingText'))}</p>${sessionSummary()}<p class="small">${esc(t('closingNote'))}</p><div class="row"><button class="btn" id="parentBtn">${t('parent')}</button></div>`, 'closing');
+  on('parentBtn', parentGate);
 }
-function startNew() { newGame(); closeM(); buildBoard(); render(); save(); }
-document.getElementById('menuBtn').onclick = () => {
-  if (busy()) return;
-  openM(`<h2>Menu</h2><div class="row" style="flex-direction:column">
-    <button class="btn" id="resume">▶️ Resume</button>
-    <button class="btn" id="newG">🔄 New game</button>
-    <button class="btn" id="mute">${muted ? '🔈 Sound on' : '🔇 Sound off'}</button>
-    <button class="btn" id="parent">👪 Parent area</button>
-    <button class="btn" id="how">❓ How to play</button></div>
-    <p class="small">Merge rules adapted from 2048 by Gabriele Cirulli (MIT License).</p>`);
-  document.getElementById('resume').onclick = closeM;
-  document.getElementById('newG').onclick = startNew;
-  document.getElementById('mute').onclick = () => { muted = !muted; store.set('muted', muted); closeM(); };
-  document.getElementById('parent').onclick = parentGate;
-  document.getElementById('how').onclick = () => openM(`<h2>How to play</h2>
-    <p>Swipe to slide all snacks. Two of the same snack merge into a better one: 🍞 → 🧀 → 🥬 → 🍅 → 🥓 → 🥚 → 🥪 → 🍔 → 🌮 → 🍕 → 🏆</p>
-    <p>Every new snack brings a customer with a question. Answer right to earn coins and pick a power-up. Miss one? You will see why, and it comes back later.</p>
-    <p>↩️ Undo takes back a move. 🍳 Spatula removes any one snack.</p>
-    <div class="row"><button class="btn primary" id="ok">Let's cook!</button></div>`) || (document.getElementById('ok').onclick = closeM);
-};
+function startNew() { newGame(false); streak = 0; closeM(); buildBoard(); render(); save(); scene.rain(false); scene.rainbow(false); sceneSync(false); }
+function openPause() {
+  if (isOpen('qOverlay') || isOpen('sOverlay') || driving) return;
+  if (picking) $('spatulaBtn').click();
+  openM(`<h2>${t('paused')}</h2>
+    <button class="btn primary" id="resume" style="width:100%">${t('resume')}</button>
+    <div class="grid2">
+      <button class="btn" id="mJournal">${t('journal')}</button><button class="btn" id="mShop">${t('shop')}</button>
+      <button class="btn" id="mSound">${t('sound')}</button><button class="btn" id="mLang">${t('language')}</button>
+      <button class="btn" id="mHow">${t('how')}</button><button class="btn" id="mNew">${t('newDay')}</button>
+      <button class="btn" id="mParent">${t('parent')}</button>
+    </div>
+    <p class="small">${t('license')}</p>`, 'pause');
+  on('resume', closeM); on('mJournal', journal); on('mShop', shop); on('mSound', sound); on('mLang', language);
+  on('mHow', () => howTo(openPause)); on('mParent', parentGate);
+  on('mNew', () => { openM(`<h2>${t('newDay')}</h2><p>${esc(t('newDayQ'))}</p><div class="row"><button class="btn" id="nNo">${t('no')}</button><button class="btn primary" id="nYes">${t('yes')}</button></div>`); on('nNo', openPause); on('nYes', startNew); });
+}
+$('menuBtn').onclick = () => { if (!busy()) { audio.sfx('tap'); openPause(); } };
+function howTo(back) {
+  openM(`<h2>${t('howTitle')}</h2>${t('howLines').map(l => `<p style="margin:8px 0;font-size:17px">${esc(l)}</p>`).join('')}<div class="row"><button class="btn primary" id="ok">${t('letsCook')}</button></div>`);
+  on('ok', back || closeM);
+}
+function sound() {
+  const a = audio.settings;
+  openM(`<h2>${t('soundTitle')}</h2>
+    <div class="slider"><label for="vMusic">${t('music')}</label><input type="range" id="vMusic" min="0" max="100" value="${Math.round(a.music * 100)}"></div>
+    <div class="slider"><label for="vSfx">${t('effects')}</label><input type="range" id="vSfx" min="0" max="100" value="${Math.round(a.sfx * 100)}"></div>
+    <div class="row"><button class="btn" id="vMute">${a.muted ? '🔈 ' + t('unmute') : '🔇 ' + t('muteAll')}</button></div>
+    <div class="row"><button class="btn primary" id="vBack">${t('back')}</button></div>`);
+  $('vMusic').oninput = e => audio.setVolume('music', e.target.value / 100);
+  $('vSfx').oninput = e => audio.setVolume('sfx', e.target.value / 100);
+  $('vSfx').onchange = () => audio.sfx('coin');
+  on('vMute', () => { audio.setMuted(!audio.settings.muted); sound(); });
+  on('vBack', openPause);
+}
+function language() {
+  openM(`<h2>${t('langTitle')}</h2><div class="lang"><button class="btn ${lang === 'en' ? 'on' : ''}" id="lEn">English</button><button class="btn ${lang === 'ko' ? 'on' : ''}" id="lKo">한국어</button></div>
+    <p class="small">${esc(t('langNote'))}</p><div class="row"><button class="btn primary" id="lBack">${t('back')}</button></div>`);
+  const setL = l => { lang = l; store.set('lang', l); applyLang(); renderHud(); language(); };
+  on('lEn', () => setL('en')); on('lKo', () => setL('ko')); on('lBack', openPause);
+}
+const SHOP_PAINTS = [['sun', 0], ['mint', 40], ['sky', 40], ['berry', 60], ['grape', 60]];
+const SHOP_TOPS = [['none', 0, '➖'], ['flags', 30, '🚩'], ['flowers', 50, '🌻'], ['balloons', 50, '🎈'], ['star', 80, '⭐']];
+function shop() {
+  const btn = (kind, id, cost) => { const own = P.owned.includes(id), using = P.deco[kind] === id;
+    return using ? `<button class="btn" disabled>${t('using')}</button>` : `<button class="btn ${own ? '' : 'primary'}" data-k="${kind}" data-id="${id}" data-c="${cost}">${own ? t('owned') : t('buy', { c: cost })}</button>`; };
+  openM(`<h2>${t('shopTitle')}</h2><p class="small">${esc(t('shopNote'))} · 🪙 <b>${P.coins}</b></p>
+    <h3 style="margin:10px 0 2px;font-size:16px">${t('paint')}</h3>${SHOP_PAINTS.map(([id, c]) => `<div class="item"><span class="sw" style="background:linear-gradient(${HSSScene.PAINTS[id][0]},${HSSScene.PAINTS[id][1]})"></span><span class="nm">${t('paints')[id]}</span>${btn('paint', id, c)}</div>`).join('')}
+    <h3 style="margin:12px 0 2px;font-size:16px">${t('topper')}</h3>${SHOP_TOPS.map(([id, c, e]) => `<div class="item"><span class="sw" style="font-size:22px;text-align:center">${e}</span><span class="nm">${t('toppers')[id]}</span>${btn('topper', id, c)}</div>`).join('')}
+    <h3 style="margin:12px 0 2px;font-size:16px">${t('powerups')}</h3>
+    <div class="item"><span class="sw" style="font-size:22px">↩️</span><span class="nm">${t('undoPlus')} (${P.undo})</span><button class="btn primary" id="bUndo">${t('buy', { c: 25 })}</button></div>
+    <div class="item"><span class="sw" style="font-size:22px">🍳</span><span class="nm">${t('spatulaPlus')} (${P.spatula})</span><button class="btn primary" id="bSpat">${t('buy', { c: 25 })}</button></div>
+    <p class="hint" id="shopMsg"></p><div class="row"><button class="btn primary" id="sBack">${t('back')}</button></div>`);
+  const pay = c => { if (P.coins < c) { $('shopMsg').textContent = t('needCoins'); audio.sfx('bump'); return false; } P.coins -= c; audio.sfx('coin'); return true; };
+  MC.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const kind = b.dataset.k, id = b.dataset.id, cost = +b.dataset.c;
+    if (!P.owned.includes(id)) { if (!pay(cost)) return; P.owned.push(id); }
+    P.deco[kind] = id; scene.setDeco(P.deco); saveProfile(); shop();
+  });
+  on('bUndo', () => { if (pay(25)) { P.undo++; saveProfile(); shop(); } });
+  on('bSpat', () => { if (pay(25)) { P.spatula++; saveProfile(); shop(); } });
+  on('sBack', openPause);
+}
+function journal() {
+  const chs = [0].concat(CHAPTERS).map(v => {
+    const open = v === 0 ? P.introSeen : v <= (P.story || 0), ch = t('ch')[v];
+    return `<div class="item"><span class="sw" style="font-size:22px">${v ? SNACKS[v].e : '🚚'}</span><span class="nm">${v ? esc(t('chapter', { n: CHAPTERS.indexOf(v) + 1 })) + ' · ' : ''}${open ? esc(ch.title) : esc(t('locked', { e: SNACKS[v || 2].e }))}</span>${open ? `<button class="btn" data-ch="${v}">${t('read')}</button>` : ''}</div>`;
+  }).join('');
+  const regs = REGULARS.filter(r => P.served[r[0]]).map(r => `<div class="item"><span class="sw" style="font-size:22px">${r[1]}</span><span class="nm"><b>${esc(tName(r[0]))}</b><br><span class="small">${esc(STR[lang].regularsWhy[r[0]])}</span></span><span>${'❤️'.repeat(Math.min(5, P.served[r[0]]))}</span></div>`).join('') || `<p class="small">${esc(t('noRegulars'))}</p>`;
+  openM(`<h2>${t('journalTitle')}</h2>${chs}<h3 style="margin:12px 0 2px;font-size:16px">${t('regulars')}</h3>${regs}<div class="row"><button class="btn primary" id="jBack">${t('back')}</button></div>`);
+  MC.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { closeM(); showStory(+b.dataset.ch, journal, true); });
+  on('jBack', openPause);
+}
 function parentGate() {
-  const a = rnd(6, 9), b = rnd(6, 9);
-  openM(`<h2>Grown-ups only</h2><p>What is ${a} × ${b} + 7?</p><input id="pg" inputmode="numeric" style="font-size:20px;padding:8px;width:100%;border-radius:8px;border:2px solid #ddd"><div class="row"><button class="btn" id="pgc">Cancel</button><button class="btn primary" id="pgo">Enter</button></div>`);
-  document.getElementById('pgc').onclick = closeM;
-  document.getElementById('pgo').onclick = () => { if (+document.getElementById('pg').value === a * b + 7) parentArea(); else document.getElementById('pg').value = ''; };
+  const a = rnd(6, 9), b = rnd(6, 9), back = timeUp ? showClosing : openPause;
+  openM(`<h2>${t('gateTitle')}</h2><p>${t('gateQ', { a, b })}</p><input id="pg" inputmode="numeric" style="font-size:20px;padding:8px;width:100%;border-radius:8px;border:2px solid #ddd"><div class="row"><button class="btn" id="pgc">${t('cancel')}</button><button class="btn primary" id="pgo">${t('enter')}</button></div>`, timeUp ? 'closing' : 'panel');
+  on('pgc', back);
+  on('pgo', () => { if (+$('pg').value === a * b + 7) parentArea(); else $('pg').value = ''; });
 }
 function parentArea() {
-  const rows = SUBJECTS.map(s => { const k = P.skills[s]; return `<tr><td>${s}</td><td>${k ? Math.round(k.right / Math.max(1, k.total) * 100) + '%' : '–'}</td><td>${k ? k.total : 0}</td><td>${GEN[s] && k ? 'L' + k.lv : ''}</td></tr>`; }).join('');
+  const rows = SUBJECTS.map(s => { const k = P.skills[s]; return `<tr><td>${esc(tSubj(s))}</td><td>${k ? Math.round(k.right / Math.max(1, k.total) * 100) + '%' : '–'}</td><td>${k ? k.total : 0}</td><td>${GEN[s] && k ? 'L' + k.lv : ''}</td></tr>`; }).join('');
   const week = P.log.filter(l => l.t > Date.now() - 7 * 864e5).length;
-  const misses = P.log.filter(l => !l.ok).slice(-5).reverse().map(l => `<li><b>${l.s}:</b> ${l.q}<br><span class="small">Answer: ${l.a}. ${l.x}</span></li>`).join('') || '<li class="small">No misses yet.</li>';
-  openM(`<h2>👪 Parent report</h2>
-    <p>Questions in the last 7 days: <b>${week}</b></p>
-    <table><tr><th>Subject</th><th>Correct</th><th>Tried</th><th>Level</th></tr>${rows}</table>
-    <h3 style="font-size:16px;margin:12px 0 4px">Recent misses</h3><ul style="padding-left:18px;margin:0">${misses}</ul>
-    <h3 style="font-size:16px;margin:12px 0 4px">Play time per session</h3>
-    <select id="sess">${[0, 15, 20, 30, 45].map(m => `<option value="${m}" ${m === P.sessionMin ? 'selected' : ''}>${m ? m + ' minutes' : 'No limit'}</option>`).join('')}</select>
-    <div class="row"><button class="btn" id="more">Start a new session now</button><button class="btn primary" id="done">Done</button></div>
-    <p class="small">All data stays on this device.</p>`);
-  document.getElementById('sess').onchange = e => { P.sessionMin = +e.target.value; saveProfile(); tick(); };
-  document.getElementById('more').onclick = () => { sessionStart = Date.now(); timeUp = false; warned = false; closeM(); };
-  document.getElementById('done').onclick = () => { closeM(); checkTime(); };
+  const misses = P.log.filter(l => !l.ok).slice(-5).reverse().map(l => `<li><b>${esc(tSubj(l.s))}:</b> <span lang="en">${esc(l.q)}</span><br><span class="small">${t('answer')}: <span lang="en">${esc(l.a)}. ${esc(l.x)}</span></span></li>`).join('') || `<li class="small">${t('noMisses')}</li>`;
+  openM(`<h2>${t('reportTitle')}</h2>
+    <p>${t('week', { n: `<b>${week}</b>` })}</p>
+    <table><tr><th>${t('subject')}</th><th>${t('correct')}</th><th>${t('tried')}</th><th>${t('lvl')}</th></tr>${rows}</table>
+    <h3 style="font-size:16px;margin:12px 0 4px">${t('misses')}</h3><ul style="padding-left:18px;margin:0">${misses}</ul>
+    <h3 style="font-size:16px;margin:12px 0 4px">${t('playTime')}</h3>
+    <select id="sess">${[0, 15, 20, 30, 45].map(m => `<option value="${m}" ${m === P.sessionMin ? 'selected' : ''}>${m ? t('minutes', { n: m }) : t('noLimit')}</option>`).join('')}</select>
+    <div class="row"><button class="btn" id="more">${t('newSession')}</button><button class="btn primary" id="done">${t('done')}</button></div>
+    <p class="small">${t('dataLocal')}</p>`, timeUp ? 'closing' : 'panel');
+  $('sess').onchange = e => { P.sessionMin = +e.target.value; saveProfile(); tick(); };
+  on('more', () => { sessionStart = Date.now(); timeUp = false; warned = false; tick(); closeM(); });
+  on('done', () => { if (timeUp && P.sessionMin && minutesLeft() <= 0) return showClosing(); timeUp = false; closeM(); checkTime(); });
 }
 
+// ---------- Android back button / browser back: pause menu instead of leaving ----------
+function guard() { try { history.pushState({ hss: Date.now() }, ''); } catch (e) {} }
+function onBack() {
+  if (menuKind === 'closing') return false;           // closing time: back leaves the app
+  if (isOpen('sOverlay')) { if (storyQ) storyQ(); return true; }
+  if (isOpen('qOverlay')) { if (answered && !$('qRewards').classList.contains('show')) closeQ(); return true; }
+  if (isOpen('mOverlay')) {
+    if (menuKind === 'pause') { closeM(); flash(t('backAgain')); return false; }
+    if (menuKind === 'end') return true;
+    openPause(); return true;
+  }
+  if (picking) { $('spatulaBtn').click(); return true; }
+  openPause(); return true;
+}
+window.addEventListener('popstate', () => { if (onBack()) guard(); });
+
 // ---------- Boot ----------
-newGame();
+applyLang();
+const audio = HSSAudio.create(store);
+const scene = HSSScene.createScene($('scene'), {
+  state: sceneState,
+  onPalette(Pl) { const r = document.documentElement.style; r.setProperty('--page-top', Pl.page[0]); r.setProperty('--page-bot', Pl.page[1]); document.querySelector('meta[name=theme-color]').content = Pl.page[0]; },
+  onFirework() { audio.sfx('firework'); }
+});
+const fx = HSSScene.createFX($('fx'));
+scene.setDeco(P.deco);
+newGame(false);
 const saved = store.get('game', null);
-if (saved && saved.snap && !saved.over) { try { restore(saved.snap); } catch (e) { newGame(); } }
-buildBoard(); legend(); render(); tick();
-if (!store.get('seenHow', false)) { store.set('seenHow', true); setTimeout(() => document.getElementById('menuBtn').click() || document.getElementById('how').click(), 300); }
+if (saved && saved.snap && !saved.over) { try { restore(saved.snap); } catch (e) { newGame(false); } }
+// Migration for players from before the story existed: chapters up to their saved best count as read.
+if (P.story == null) { P.story = firstRun ? 0 : (S.best || 0); P.tut = !firstRun; saveProfile(); }
+if (firstRun && !P.tut) newGame(true);
+store.set('seenHow', true);
+buildBoard(); sizeBoard(); render(); tick(); sceneSync(false); save();
+if (window.ResizeObserver) new ResizeObserver(() => { sizeBoard(); fx.resize(); }).observe(wrapEl);
+const startTut = () => { if (!P.tut) startTutorial(); else flash(t('hintStart')); };
+if (!P.introSeen) setTimeout(() => showStory(0, startTut), 250); else startTut();
+guard();
+document.addEventListener('visibilitychange', () => { if (document.hidden && !busy() && !timeUp) openPause(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__hss = { get S() { return S; }, P, move, askQuestion, GEN, BANK };
+window.__hss = { get S() { return S; }, P, move, askQuestion, GEN, BANK, get current() { return current; }, audio, scene };
 })();
 </script>
 </body>
