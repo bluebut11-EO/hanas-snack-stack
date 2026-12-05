@@ -260,7 +260,10 @@ function createScene(canvas, opts) {
   function kick() { if (!raf && !paused) raf = requestAnimationFrame(loop); }
 
   const ro = window.ResizeObserver ? new ResizeObserver(resize) : null; if (ro) ro.observe(canvas); else window.addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', () => api.pause(document.hidden));
+  // paused = asked by the game OR page hidden (kept apart so coming back to the app does not wake a paused scene)
+  let wantPause = false, hiddenNow = false;
+  function setPaused() { const p = wantPause || hiddenNow; paused = p; if (!p) { last = 0; kick(); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  document.addEventListener('visibilitychange', () => { hiddenNow = document.hidden; setPaused(); });
 
   const api = {
     resize,
@@ -275,7 +278,7 @@ function createScene(canvas, opts) {
     customer(face) { cust = { face, x: W + 30, state: 'in', hop: 0 }; kick(); },
     customerLeave(happy) { if (cust) { cust.state = 'out'; cust.happy = happy; } kick(); },
     setFocus(f) { focus = f; kick(); },
-    pause(p) { paused = p; if (!p) { last = 0; kick(); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } },
+    pause(p) { wantPause = p; setPaused(); },
     get driving() { return !!drive; }
   };
   resize(); kick();

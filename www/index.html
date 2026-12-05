@@ -152,7 +152,24 @@
     .card { max-width: 560px; }
     .story .face { font-size: 44px; }
   }
+  /* Game intro */
+  #iOverlay { padding: 0; background: #1E2350; display: none; }
+  #iOverlay.show { display: block; }
+  #iScene { position: absolute; left: 0; top: 0; width: 100%; height: 62%; display: block; }
+  .icap { position: absolute; left: 0; right: 0; bottom: 0; top: 62%; display: flex; flex-direction: column; justify-content: center; gap: 10px;
+    padding: 16px 20px calc(16px + var(--sab)); background: linear-gradient(180deg, #2A2F63, #1E2350); color: #FFF6E0; text-align: center; }
+  .icap p { margin: 0 auto; max-width: 460px; font-size: 21px; line-height: 1.45; font-weight: bold; min-height: 3em; animation: fadeUp .5s ease; }
+  .icap .dots { color: #B9B4E0; }
+  .icap .btn { align-self: center; min-width: 180px; }
+  #iSkip { position: absolute; top: calc(10px + var(--sat)); right: 12px; z-index: 2; background: rgba(255,253,248,.9); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } }
+  @media (orientation: landscape) and (max-height: 620px) {
+    #iScene { width: 60%; height: 100%; }
+    .icap { left: 60%; top: 0; padding: 16px; }
+    .icap p { font-size: 18px; }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .icap p { animation: none; }
     .tile.merged, .tile.new, .ladder span.next, .shake, .tile.pick { animation: none !important; }
   }
 </style>
@@ -217,6 +234,13 @@
 <!-- Menu / end / parent -->
 <div class="overlay" id="mOverlay">
   <div class="card" id="mCard"></div>
+</div>
+
+<!-- Game intro (first launch, and from the menu) -->
+<div class="overlay" id="iOverlay" role="dialog" aria-modal="true">
+  <canvas id="iScene" aria-hidden="true"></canvas>
+  <button class="btn" id="iSkip"></button>
+  <div class="icap"><p id="iText"></p><div class="dots" id="iDots"></div><button class="btn primary" id="iNext"></button></div>
 </div>
 
 <script src="js/strings.js"></script>
@@ -603,7 +627,7 @@ function closeQ() {
   render(); checkTime();
 }
 const isOpen = id => $(id).classList.contains('show');
-const busy = () => isOpen('qOverlay') || isOpen('mOverlay') || isOpen('sOverlay') || picking || driving;
+const busy = () => isOpen('qOverlay') || isOpen('mOverlay') || isOpen('sOverlay') || isOpen('iOverlay') || picking || driving;
 
 // ---------- New snack level: the truck drives on, the sky moves on, a chapter may play ----------
 function sceneSync(animate) {
@@ -746,11 +770,11 @@ function openPause() {
       <button class="btn" id="mJournal">${t('journal')}</button><button class="btn" id="mShop">${t('shop')}</button>
       <button class="btn" id="mSound">${t('sound')}</button><button class="btn" id="mLang">${t('language')}</button>
       <button class="btn" id="mHow">${t('how')}</button><button class="btn" id="mNew">${t('newDay')}</button>
-      <button class="btn" id="mParent">${t('parent')}</button>
+      <button class="btn" id="mParent">${t('parent')}</button><button class="btn" id="mIntro">${t('intro')}</button>
     </div>
     <p class="small">${t('license')}</p>`, 'pause');
   on('resume', closeM); on('mJournal', journal); on('mShop', shop); on('mSound', sound); on('mLang', language);
-  on('mHow', () => howTo(openPause)); on('mParent', parentGate);
+  on('mHow', () => howTo(openPause)); on('mParent', parentGate); on('mIntro', () => { closeM(); showIntro(openPause); });
   on('mNew', () => { openM(`<h2>${t('newDay')}</h2><p>${esc(t('newDayQ'))}</p><div class="row"><button class="btn" id="nNo">${t('no')}</button><button class="btn primary" id="nYes">${t('yes')}</button></div>`); on('nNo', openPause); on('nYes', startNew); });
 }
 $('menuBtn').onclick = () => { if (!busy()) { audio.sfx('tap'); openPause(); } };
@@ -839,6 +863,7 @@ function guard() { try { window.history.pushState({ hss: Date.now() }, ''); guar
 document.addEventListener('pointerdown', () => { if (!guarded) guard(); }, { capture: true });
 function onBack() {
   if (menuKind === 'closing') return false;           // closing time: back leaves the app
+  if (isOpen('iOverlay')) { endIntro(); return true; }
   if (isOpen('sOverlay')) { if (storyQ) storyQ(); return true; }
   if (isOpen('qOverlay')) { if (answered && !$('qRewards').classList.contains('show')) closeQ(); return true; }
   if (isOpen('mOverlay')) {
@@ -863,6 +888,35 @@ const scene = HSSScene.createScene($('scene'), {
   onFirework() { audio.sfx('firework'); }
 });
 const fx = HSSScene.createFX($('fx'));
+
+// ---------- Game intro: 5 short scenes drawn in code, about 27 seconds, skippable ----------
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let introScene = null, introStep = 0, introTimer = 0, introDone = null;
+const INTRO = [ // [sky level, music theme, what happens]
+  [2048, 4, sc => sc.festival(1)], [2, 0, sc => sc.festival(0)], [64, 1, sc => { if (!reduceMotion) sc.drive(null); }],
+  [512, 3, sc => sc.customer('👦')], [2048, 4, sc => sc.festival(reduceMotion ? 1 : 2)]];
+function showIntro(done) {
+  introDone = done; introStep = 0; store.set('intro', true);
+  $('iOverlay').classList.add('show'); scene.pause(true);
+  if (!introScene) { introScene = HSSScene.createScene($('iScene'), { state: () => ({ busFlat: false }) }); introScene.setDeco(P.deco); introScene.setMenu(['🍞', '🧀', '🥬', '🍅']); }
+  introScene.pause(false); introScene.resize(); audio.setMode('play'); introShow();
+}
+function introShow() {
+  const [lv, th, act] = INTRO[introStep], lines = t('introLines');
+  introScene.setLevel(lv, introStep > 0 && !reduceMotion); act(introScene); audio.setTheme(th);
+  const p = $('iText'); p.textContent = lines[introStep]; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
+  $('iDots').textContent = lines.map((_, k) => k === introStep ? '●' : '○').join('');
+  $('iNext').textContent = introStep < lines.length - 1 ? t('nextLine') : t('introGo'); $('iSkip').textContent = t('skip');
+  clearTimeout(introTimer); introTimer = setTimeout(introNext, introStep ? 5500 : 4500);
+}
+function introNext() { if (!isOpen('iOverlay')) return; if (++introStep < INTRO.length) introShow(); else endIntro(); }
+function endIntro() {
+  clearTimeout(introTimer); $('iOverlay').classList.remove('show'); introScene.pause(true); introScene.festival(0);
+  scene.pause(false); sceneSync(false); renderHud();
+  const d = introDone; introDone = null; if (d) d();
+}
+$('iNext').onclick = () => { audio.sfx('tap'); introNext(); };
+$('iSkip').onclick = () => { audio.sfx('tap'); endIntro(); };
 scene.setDeco(P.deco);
 newGame(false);
 const saved = store.get('game', null);
@@ -874,7 +928,8 @@ store.set('seenHow', true);
 buildBoard(); sizeBoard(); render(); tick(); sceneSync(false); save();
 if (window.ResizeObserver) new ResizeObserver(() => { sizeBoard(); fx.resize(); }).observe(wrapEl);
 const startTut = () => { if (!P.tut) startTutorial(); else flash(t('hintStart')); };
-if (!P.introSeen) setTimeout(() => showStory(0, startTut), 250); else startTut();
+const afterIntro = () => { if (!P.introSeen) showStory(0, startTut); else startTut(); };
+if (!store.get('intro', false)) setTimeout(() => showIntro(afterIntro), 200); else afterIntro();
 guard(); guarded = false; // browsers may skip an entry added before any tap, so the first tap adds one more
 document.addEventListener('visibilitychange', () => { if (document.hidden && !busy() && !timeUp) openPause(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
