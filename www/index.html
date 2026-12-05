@@ -20,6 +20,7 @@
     --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { overflow: hidden; }
   html, body { margin: 0; height: 100%; color: var(--ink); overscroll-behavior: none;
     font-family: "Trebuchet MS", "Avenir Next", system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
   body { background: linear-gradient(180deg, var(--page-top), var(--page-bot)); display: flex; justify-content: center; overflow: hidden;
@@ -832,7 +833,10 @@ function parentArea() {
 }
 
 // ---------- Android back button / browser back: pause menu instead of leaving ----------
-function guard() { try { history.pushState({ hss: Date.now() }, ''); } catch (e) {} }
+// Browsers skip history entries added without a tap, so the guard entry is (re)added on the next tap.
+let guarded = false;
+function guard() { try { window.history.pushState({ hss: Date.now() }, ''); guarded = true; } catch (e) {} }
+document.addEventListener('pointerdown', () => { if (!guarded) guard(); }, { capture: true });
 function onBack() {
   if (menuKind === 'closing') return false;           // closing time: back leaves the app
   if (isOpen('sOverlay')) { if (storyQ) storyQ(); return true; }
@@ -845,7 +849,10 @@ function onBack() {
   if (picking) { $('spatulaBtn').click(); return true; }
   openPause(); return true;
 }
-window.addEventListener('popstate', () => { if (onBack()) guard(); });
+window.addEventListener('popstate', () => { guarded = false; if (onBack()) guard(); });
+// Android app (Capacitor): the hardware back button goes to the same handler; leave the app only when it says so.
+const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+if (capApp && capApp.addListener) { capApp.addListener('backButton', () => { if (menuKind === 'pause' || menuKind === 'closing') { save(); capApp.exitApp(); } else onBack(); }); }
 
 // ---------- Boot ----------
 applyLang();
@@ -868,7 +875,7 @@ buildBoard(); sizeBoard(); render(); tick(); sceneSync(false); save();
 if (window.ResizeObserver) new ResizeObserver(() => { sizeBoard(); fx.resize(); }).observe(wrapEl);
 const startTut = () => { if (!P.tut) startTutorial(); else flash(t('hintStart')); };
 if (!P.introSeen) setTimeout(() => showStory(0, startTut), 250); else startTut();
-guard();
+guard(); guarded = false; // browsers may skip an entry added before any tap, so the first tap adds one more
 document.addEventListener('visibilitychange', () => { if (document.hidden && !busy() && !timeUp) openPause(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__hss = { get S() { return S; }, P, move, askQuestion, GEN, BANK, get current() { return current; }, audio, scene };

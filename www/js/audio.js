@@ -111,6 +111,7 @@ function create(store) {
     g.gain.setTargetAtTime(peak * sus, t + a, d); g.gain.setTargetAtTime(0.0001, end, rel);
   }
   function osc(type, f, t, end, dest, detune) {
+    if (f > 15000) return null; // inaudible overtone: skip (avoids clamping warnings)
     const o = ac.createOscillator(); o.type = type; o.frequency.value = f; if (detune) o.detune.value = detune;
     o.connect(dest); o.start(t); o.stop(end); return o;
   }
