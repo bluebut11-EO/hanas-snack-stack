@@ -53,7 +53,7 @@ function createScene(canvas, opts) {
 
   // ---------- drawing helpers ----------
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-  function emoji(e, x, y, size) { ctx.font = `${Math.round(size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); }
+  function emoji(e, x, y, size) { ctx.fillStyle = '#000'; ctx.font = `${Math.round(size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); }
   const night = () => clamp((phase - 2.6) / 1.2, 0, 1);
 
   function drawSky(P) {
@@ -124,7 +124,7 @@ function createScene(canvas, opts) {
     if (rain > 0) { ctx.fillStyle = `rgba(120,150,200,${.12 * clamp(rain, 0, 1)})`; ctx.fillRect(0, street, W, H - street); }
   }
   function drawBus(P) {
-    if (bus <= .01) return; const n = night(), s = H / 170 * .75, x = W * .78 + (1 - bus) * W * .5, y = H * .725;
+    if (bus <= .01) return; const n = night(), s = Math.min(H / 170, W / 330) * .55, x = W * .8 + (1 - bus) * W * .5, y = H * .71;
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = clamp(bus * 1.5, 0, 1);
     const flat = opts.state().busFlat ? .06 : 0; ctx.rotate(flat);
     ctx.fillStyle = mix('#E04B3A', '#7A2E44', n * .6); rr(-60, -48, 120, 40, 8); ctx.fill();
@@ -135,7 +135,7 @@ function createScene(canvas, opts) {
     emoji('🍔', 48, -56, 16); ctx.restore();
   }
   function drawTruck(P, t) {
-    const n = night(), base = H * .93, s = Math.min(H / 165, W / 300) * 1.08, x0 = W * .36;
+    const n = night(), base = H * .93, s = Math.min(H / 190, W / 330), x0 = W * .34;
     const bounce = drive ? Math.sin(t / 70) * 1.4 : Math.sin(t / 900) * .4;
     const paint = PAINTS[deco.paint] || PAINTS.sun;
     ctx.save(); ctx.translate(x0, base + bounce); ctx.scale(s, s);
@@ -163,8 +163,8 @@ function createScene(canvas, opts) {
     ctx.fillStyle = '#3B2A1A'; rr(-66, -40, 56, 20, 4); ctx.fill();
     menu.slice(-4).forEach((e, i) => emoji(e, -58 + i * 13, -30, 11));
     // roof sign
-    ctx.fillStyle = '#FFFDF8'; rr(-50, -124, 90, 18, 6); ctx.fill(); ctx.strokeStyle = '#E8573C'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#E8573C'; ctx.font = 'bold 12px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("HANA'S SNACKS", -5, -115);
+    ctx.fillStyle = '#FFFDF8'; rr(-62, -124, 114, 18, 6); ctx.fill(); ctx.strokeStyle = '#E8573C'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#E8573C'; ctx.font = 'bold 11px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("HANA'S SNACKS", -5, -115, 106);
     topper(t);
     // wheels
     const spin = cam / 14;
@@ -187,7 +187,7 @@ function createScene(canvas, opts) {
   }
   function drawCustomer(tk, t, dt) {
     if (!cust) return;
-    const target = tk.x0 + 62 * tk.s, speed = W * .9;
+    const target = Math.min(W - H * .14, tk.x0 + 138 * tk.s), speed = W * .9;
     if (cust.state === 'in') { cust.x = Math.max(target, cust.x - speed * dt / 1000); if (cust.x === target) cust.state = 'wait'; }
     if (cust.state === 'out') { cust.x += speed * dt / 1000; cust.hop += dt; if (cust.x > W + 40) { cust = null; return; } }
     const walking = cust.state !== 'wait', hop = cust.state === 'out' && cust.happy ? Math.abs(Math.sin(cust.hop / 140)) * 10 : 0;
