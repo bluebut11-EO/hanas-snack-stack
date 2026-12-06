@@ -77,6 +77,16 @@
     "1024",
     "2048"
    ]
+  },
+  {
+   "file": "truck/try-a.png",
+   "asset_id": "74f83ac2-f119-4bc6-8565-908ca518863c",
+   "use": "art/truck/sun.webp; the mint, sky, berry and grape trucks are the same painting with the yellow paint recoloured locally (truck/truck-<paint>.png)"
+  },
+  {
+   "file": "truck/try-b.png",
+   "asset_id": "24f80343-11df-47a9-b067-a35225048a51",
+   "use": "unused alternative"
   }
  ]
 }

@@ -5,6 +5,7 @@
  * art/cust/<id>.webp     full-body customers, painted facing LEFT (toward the truck)
  * art/head/<id>.webp     the same customers' faces for the question and story cards
  * art/hana.webp          Hana in the truck window
+ * art/truck/<paint>.webp the food truck in each shop colour (sun, mint, sky, berry, grape)
  */
 (function () {
 'use strict';
@@ -34,5 +35,6 @@ const textHTML = s => attr(s).replace(/🍞|🧀|🥬|🍅|🥓|🥚|🥪|🍔|�
 Object.values(SNACK_EMOJI).forEach(v => img(snackPath(v)));
 Object.keys(PEOPLE).forEach(n => img(custPath(n)));
 img('art/hana.webp');
+['sun', 'mint', 'sky', 'berry', 'grape'].forEach(k => img(`art/truck/${k}.webp`));
 window.HSSArt = { img, snackPath, custPath, headPath, snackOf: e => SNACK_EMOJI[e], snackHTML, headHTML, textHTML };
 })();

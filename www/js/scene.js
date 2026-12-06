@@ -147,6 +147,8 @@ function createScene(canvas, opts) {
     const n = night(), base = H * .93, s = Math.min(H / 190, W / 330), x0 = W * .34;
     const bounce = drive ? Math.sin(t / 70) * 1.4 : Math.sin(t / 900) * .4;
     const paint = PAINTS[deco.paint] || PAINTS.sun;
+    const tim = ART && ART.img(`art/truck/${PAINTS[deco.paint] ? deco.paint : 'sun'}.webp`);
+    if (tim) return drawPaintedTruck(tim, t, n, base, s, x0, bounce);
     ctx.save(); ctx.translate(x0, base + bounce); ctx.scale(s, s);
     // shadow
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 2, 100, 7, 0, 0, 7); ctx.fill();
@@ -189,12 +191,45 @@ function createScene(canvas, opts) {
     ctx.restore();
     return { x0, base, s };
   }
-  function topper(t) {
+  // Painted truck (art/truck/<paint>.webp, one picture per shop colour). Overlays are placed in the
+  // painting's own pixels (1159 x 701; ground at y 698, which sits at y 3 of the truck units).
+  const TK = 180 / 1159, TRUCK_PX = { win: [288, 266, 385, 172], board: [80, 228, 138, 184], sign: [460, 55, 430], wheels: [[303, 612], [963, 612]], wheelR: 84 };
+  function drawPaintedTruck(im, t, n, base, s, x0, bounce) {
+    const dim = n > 0 ? `brightness(${(1 - n * .35).toFixed(2)})` : 'none';
+    ctx.save(); ctx.translate(x0, base + bounce); ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(18, 2, 96, 7, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(-72, 3 - 698 * TK); ctx.scale(TK, TK);
+    ctx.filter = dim; ctx.drawImage(im, 0, 0, 1159, 701);
+    // wheels turn with the road: redraw each painted wheel rotated about its hub
+    const spin = cam / 14;
+    TRUCK_PX.wheels.forEach(([cx, cy]) => { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, TRUCK_PX.wheelR, 0, 7); ctx.clip(); ctx.translate(cx, cy); ctx.rotate(spin); ctx.drawImage(im, -cx, -cy, 1159, 701); ctx.restore(); });
+    ctx.filter = 'none';
+    // Hana behind the counter, inside the serving window
+    const [wx, wy, ww, wh] = TRUCK_PX.win;
+    ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+    if (n > 0) ctx.filter = `brightness(${(1 - n * .12).toFixed(2)})`;
+    if (!pic('art/hana.webp', wx + ww * .5, wy + 420 + Math.sin(t / 600) * 6, 250, 410)) emoji('👧', wx + ww * .5, wy + wh * .55, 110);
+    ctx.filter = 'none'; ctx.restore();
+    if (n > .2) { const gl = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 20, wx + ww / 2, wy + wh / 2, 420); gl.addColorStop(0, `rgba(255,210,120,${.35 * n})`); gl.addColorStop(1, 'rgba(255,210,120,0)'); ctx.fillStyle = gl; ctx.fillRect(wx - 300, wy - 260, ww + 600, wh + 520); }
+    // menu board: newest four snacks on the chalkboard
+    const [bx, by, bw, bh] = TRUCK_PX.board;
+    menu.slice(-4).forEach((e, i) => snackPic(e, bx + bw * (i % 2 ? .73 : .27), by + bh * (i < 2 ? .27 : .72), 50));
+    // roof sign
+    const [sx, sy, sw] = TRUCK_PX.sign;
+    ctx.fillStyle = '#E8573C'; ctx.font = 'bold 50px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("HANA'S SNACKS", sx, sy + 2, sw);
+    ctx.restore();
+    // headlight beam at night while driving
+    if (n > .3 && drive) { const bg = ctx.createLinearGradient(104, -32, 190, -24); bg.addColorStop(0, 'rgba(255,240,180,.55)'); bg.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(104, -34); ctx.lineTo(200, -48); ctx.lineTo(200, -8); ctx.closePath(); ctx.fill(); }
+    ctx.save(); ctx.translate(0, 18); topper(t, true); ctx.restore();
+    ctx.restore();
+    return { x0, base, s, chim: [49.6, -98] };
+  }
+  function topper(t, painted) {
     const k = deco.topper;
     if (k === 'flags') { ctx.strokeStyle = '#8A5A34'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-68, -104); ctx.quadraticCurveTo(-5, -92, 58, -104); ctx.stroke(); ['#E8573C', '#F2C230', '#4FBF98', '#4F9BE0', '#E86A9A', '#8C6BE0', '#E8573C', '#F2C230'].forEach((c, i) => { const x = -62 + i * 15, y = -103 + Math.sin((i + .5) / 8 * Math.PI) * 6; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 10, y); ctx.lineTo(x + 5, y + 9); ctx.fill(); }); }
     if (k === 'flowers') { for (let i = 0; i < 5; i++) emoji(['🌻', '🌷', '🌼'][i % 3], -40 + i * 18, -112 - 18 + Math.sin(t / 700 + i) * .8, 13); }
     if (k === 'balloons') { [['#E8573C', -60], ['#4F9BE0', -50], ['#F2C230', -42]].forEach(([c, x], i) => { const by = -150 + Math.sin(t / 800 + i) * 3; ctx.strokeStyle = 'rgba(80,60,40,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-58, -104); ctx.lineTo(x, by + 10); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, by, 8, 10, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(x - 3, by - 4, 2.5, 0, 7); ctx.fill(); }); }
-    if (k === 'star') { ctx.save(); ctx.translate(55, -132); ctx.rotate(Math.sin(t / 1200) * .08); ctx.fillStyle = '#F2C230'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+    if (k === 'star') { ctx.save(); ctx.translate(painted ? 76 : 55, -132); ctx.rotate(Math.sin(t / 1200) * .08); ctx.fillStyle = '#F2C230'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
   }
   function drawCustomer(tk, t, dt) {
     if (!cust) return;
@@ -240,7 +275,7 @@ function createScene(canvas, opts) {
     fireworks.forEach(p => { p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; p.vy += 30 * dt / 1000; p.vx *= .985; ctx.fillStyle = rgba(p.c, clamp(p.life, 0, 1)); ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 7); ctx.fill(); });
   }
   function drawPuffs(tk, dt) {
-    if (!focus && Math.random() < .03 * dt / 16) puffs.push({ x: tk.x0 + 56 * tk.s, y: tk.base - 118 * tk.s, r: 3, a: .5 });
+    if (!focus && Math.random() < .03 * dt / 16) puffs.push({ x: tk.x0 + (tk.chim ? tk.chim[0] : 56) * tk.s, y: tk.base + (tk.chim ? tk.chim[1] : -118) * tk.s, r: 3, a: .5 });
     if (drive && Math.random() < .3) puffs.push({ x: tk.x0 - 72 * tk.s, y: tk.base - 10 * tk.s, r: 3, a: .5, back: true });
     puffs = puffs.filter(p => (p.a -= dt / 2600) > 0);
     puffs.forEach(p => { p.y -= dt / 1000 * (p.back ? 4 : 14); p.x -= dt / 1000 * (p.back ? 30 : 4); p.r += dt / 1000 * 6; ctx.fillStyle = `rgba(255,255,255,${p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); });
