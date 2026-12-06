@@ -1,5 +1,6 @@
 /*
- * Hana's Snack Stack - street scene and board effects, drawn with Canvas 2D (no image files).
+ * Hana's Snack Stack - street scene and board effects, drawn with Canvas 2D. Hana, the customers and the snacks
+ * on the menu board are painted pictures from art/ (see js/art.js); each falls back to its emoji if missing.
  * Scene: layered parallax street (sky, sun/moon, hills, clouds, skyline, trees and lamps, street),
  * Hana's food truck "Sunny", customers, Bob's Burger Bus, rain, rainbow and the night festival.
  * The time of day follows the best snack made in the current game.
@@ -54,6 +55,14 @@ function createScene(canvas, opts) {
   // ---------- drawing helpers ----------
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function emoji(e, x, y, size) { ctx.fillStyle = '#000'; ctx.font = `${Math.round(size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); }
+  const ART = window.HSSArt || null;
+  // painted picture fitted into a w x h box whose bottom-centre is (x, y); returns false if not loaded yet
+  function pic(path, x, y, w, h, flip) {
+    const im = ART && path && ART.img(path); if (!im) return false;
+    const k = Math.min(w / im.width, h / im.height), dw = im.width * k, dh = im.height * k;
+    ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); return true;
+  }
+  function snackPic(e, x, y, size) { const v = ART && ART.snackOf(e); if (!v || !pic(ART.snackPath(v), x, y + size * .55, size * 1.15, size * 1.15)) emoji(e, x, y, size); }
   const night = () => clamp((phase - 2.6) / 1.2, 0, 1);
 
   function drawSky(P) {
@@ -132,7 +141,7 @@ function createScene(canvas, opts) {
     ctx.fillStyle = mix('#BFE6FF', '#FFD98A', n); for (let i = 0; i < 4; i++) { rr(-52 + i * 25, -36, 18, 12, 3); ctx.fill(); }
     ctx.fillStyle = '#FFF'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("BOB'S BURGER BUS", 0, -15);
     ctx.fillStyle = '#2B2B33'; [-36, 36].forEach(wx => { ctx.beginPath(); ctx.arc(wx, -6, 9, 0, 7); ctx.fill(); });
-    emoji('🍔', 48, -56, 16); ctx.restore();
+    snackPic('🍔', 48, -56, 16); ctx.restore();
   }
   function drawTruck(P, t) {
     const n = night(), base = H * .93, s = Math.min(H / 190, W / 330), x0 = W * .34;
@@ -155,13 +164,15 @@ function createScene(canvas, opts) {
     const wl = ctx.createLinearGradient(0, -86, 0, -46); wl.addColorStop(0, mix('#FFF1C9', '#FFD27A', n)); wl.addColorStop(1, mix('#F6D9A6', '#F2A94E', n));
     ctx.fillStyle = wl; rr(-52, -86, 82, 42, 6); ctx.fill();
     if (n > .2) { const gl = ctx.createRadialGradient(-11, -60, 4, -11, -60, 70); gl.addColorStop(0, `rgba(255,210,120,${.35 * n})`); gl.addColorStop(1, 'rgba(255,210,120,0)'); ctx.fillStyle = gl; ctx.fillRect(-90, -110, 160, 110); }
-    emoji('👧', -12, -60 + Math.sin(t / 600) * 1, 30);
+    ctx.save(); rr(-52, -86, 82, 42, 6); ctx.clip();
+    if (!pic('art/hana.webp', -12, -46 + 50 + Math.sin(t / 600) * 1, 80, 92)) emoji('👧', -12, -60 + Math.sin(t / 600) * 1, 30);
+    ctx.restore();
     // awning stripes
     for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#FFFFFF' : '#E8573C'; ctx.beginPath(); const ax = -56 + i * 15; ctx.moveTo(ax, -92); ctx.lineTo(ax + 15, -92); ctx.lineTo(ax + 15, -84); ctx.arc(ax + 7.5, -84, 7.5, 0, Math.PI); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = mix('#8A5A34', '#5A3A2A', n); rr(-56, -46, 90, 6, 2); ctx.fill();          // counter
     // menu board: newest four snacks
     ctx.fillStyle = '#3B2A1A'; rr(-66, -40, 56, 20, 4); ctx.fill();
-    menu.slice(-4).forEach((e, i) => emoji(e, -58 + i * 13, -30, 11));
+    menu.slice(-4).forEach((e, i) => snackPic(e, -58 + i * 13, -30, 11));
     // roof sign
     ctx.fillStyle = '#FFFDF8'; rr(-62, -124, 114, 18, 6); ctx.fill(); ctx.strokeStyle = '#E8573C'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#E8573C'; ctx.font = 'bold 11px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("HANA'S SNACKS", -5, -115, 106);
@@ -193,8 +204,12 @@ function createScene(canvas, opts) {
     const walking = cust.state !== 'wait', hop = cust.state === 'out' && cust.happy ? Math.abs(Math.sin(cust.hop / 140)) * 10 : 0;
     const size = H * .24, y = tk.base - size * .45 - (walking ? Math.abs(Math.sin(t / 110)) * 3 : 0) - hop;
     ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(cust.x, tk.base + 2, size * .32, 4, 0, 0, 7); ctx.fill();
-    emoji(cust.face, cust.x, y, size);
-    if (cust.state === 'out' && cust.happy) emoji('💛', cust.x + size * .35, y - size * .55 - cust.hop / 40, size * .35);
+    const tall = Math.min(H * .36, 85 * tk.s), flip = cust.state === 'out', dim = night();
+    if (dim > 0) ctx.filter = `brightness(${(1 - dim * .3).toFixed(2)})`;
+    if (!pic(ART && ART.custPath(cust.name), cust.x, tk.base + 1 - (walking ? Math.abs(Math.sin(t / 110)) * 3 : 0) - hop, tall * .9, cust.name === 'Biscuit' ? tall * .5 : (cust.name === 'Noah' ? tall * .72 : tall), flip)) emoji(cust.face, cust.x, y, size);
+    ctx.filter = 'none';
+    const headY = ART && ART.custPath(cust.name) && ART.img(ART.custPath(cust.name)) ? tk.base - tall * (cust.name === 'Biscuit' ? .55 : 1) - hop : y - size * .55;
+    if (cust.state === 'out' && cust.happy) emoji('💛', cust.x + size * .35, headY - cust.hop / 40, size * .35);
   }
   function drawWeather(dt) {
     if (rain > 0) {
@@ -275,7 +290,7 @@ function createScene(canvas, opts) {
     rainbow(on) { rainbow = on ? 1.5 : 0; kick(); },
     festival(level) { festival = level; if (!level) fireworks = []; kick(); },
     drive(cb, dist) { cust = null; drive = { t: 0, dur: 1700, from: cam, dist: dist || W * 1.4, dv: 0, cb }; kick(); },
-    customer(face) { cust = { face, x: W + 30, state: 'in', hop: 0 }; kick(); },
+    customer(face, name) { cust = { face, name, x: W + 30, state: 'in', hop: 0 }; kick(); },
     customerLeave(happy) { if (cust) { cust.state = 'out'; cust.happy = happy; } kick(); },
     setFocus(f) { focus = f; kick(); },
     pause(p) { wantPause = p; setPaused(); },

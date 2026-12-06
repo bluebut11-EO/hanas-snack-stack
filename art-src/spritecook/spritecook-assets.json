@@ -1,0 +1,82 @@
+{
+ "note": "SpriteCook assets for Hana's Snack Stack (detailed art, gemini-nano-banana-2.1). Hana and Hajun use the War of Wings character art as identity references. Sheets were split locally into art-src/spritecook/{snack,cust}/ by scripts; www/art/ holds the resized webp files.",
+ "identity_refs": {
+  "hana": "bf338aec-ed7e-4f9c-a22e-12f89c430137",
+  "hajun": "97129bfb-ab10-4f11-a50a-67591d73d17e"
+ },
+ "assets": [
+  {
+   "file": "hana-truck.png",
+   "asset_id": "4996961b-5329-4502-a79c-1fe8e2e3d66e",
+   "use": "art/hana.webp (Hana in the truck window)"
+  },
+  {
+   "file": "hajun.png",
+   "asset_id": "e9699818-99e2-460b-bfb4-a1215f602fcb",
+   "use": "art/cust/hajun.webp"
+  },
+  {
+   "file": "sheet-kids.png",
+   "asset_id": "e8f29620-2c07-4fee-afbe-4b552ee8aced",
+   "pieces": [
+    "mia",
+    "leo",
+    "zoe",
+    "noah"
+   ]
+  },
+  {
+   "file": "sheet-adults.png",
+   "asset_id": "97892969-e760-4f4e-9ce9-241cb514427d",
+   "pieces": [
+    "ava",
+    "eli",
+    "ivy",
+    "sam"
+   ]
+  },
+  {
+   "file": "sheet-elders.png",
+   "asset_id": "dc188350-a23a-4730-a76b-46c6d1f44a5e",
+   "pieces": [
+    "ruby",
+    "rosa",
+    "lupe",
+    "biscuit"
+   ]
+  },
+  {
+   "file": "sheet-town.png",
+   "asset_id": "0d8ff1d9-2646-45a0-867f-0015e730f73e",
+   "pieces": [
+    "ben",
+    "lee",
+    "dee",
+    "bob"
+   ]
+  },
+  {
+   "file": "sheet-snacks1.png",
+   "asset_id": "f10b1688-31d9-458d-947e-e15d3d474c93",
+   "pieces": [
+    "2",
+    "4",
+    "8",
+    "16",
+    "32",
+    "64"
+   ]
+  },
+  {
+   "file": "sheet-snacks2.png",
+   "asset_id": "ecca85b5-ec4d-48b5-84cf-931b5ce7a0aa",
+   "pieces": [
+    "128",
+    "256",
+    "512",
+    "1024",
+    "2048"
+   ]
+  }
+ ]
+}

@@ -54,13 +54,15 @@
 
   .bar { display: flex; align-items: center; gap: 6px; }
   .btn { background: var(--card); box-shadow: 0 3px 0 #d8c3a5; padding: 8px 12px; font-size: 15px; min-height: 42px; }
+  @media (max-width: 400px) { .bar { gap: 4px; } .bar .btn { padding: 8px 8px; font-size: 14px; } .power .count { padding: 0 5px; } }
+  @media (max-width: 340px) { .bar .btn { padding: 6px 6px; font-size: 13px; } .power { gap: 2px; } .timer { font-size: 12px; } }
   .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d8c3a5; }
   .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 3px 0 #b33f29; font-weight: bold; }
   .btn[disabled] { opacity: .4; pointer-events: none; }
-  .power { display: inline-flex; align-items: center; gap: 4px; }
+  .power { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; overflow-wrap: normal; }
   .power .count { background: var(--accent); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 12px; }
   .spacer { flex: 1; }
-  .timer { font-size: 13px; color: var(--muted); }
+  .timer { font-size: 13px; color: var(--muted); white-space: nowrap; }
 
   /* Board: a wooden grill counter with 2.5D snack blocks */
   .boardWrap { position: relative; width: min(100%, calc(100vh - 300px - var(--sat) - var(--sab))); aspect-ratio: 1; align-self: center; flex: none; min-width: 240px; }
@@ -73,6 +75,9 @@
     background: radial-gradient(120% 90% at 30% 12%, rgba(255,255,255,.6), rgba(255,255,255,0) 55%), var(--c);
     box-shadow: inset 0 calc(var(--cs) * -.07) 0 rgba(0,0,0,.16), inset 0 2px 0 rgba(255,255,255,.65), 0 3px 5px rgba(60,30,10,.28);
     transition: left .11s cubic-bezier(.3,.7,.4,1), top .11s cubic-bezier(.3,.7,.4,1); }
+  img.art { width: 1.2em; height: 1.2em; object-fit: contain; vertical-align: middle; -webkit-user-drag: none; user-select: none; pointer-events: none; }
+  img.art.inline { width: 1.35em; height: 1.35em; margin: -.25em .05em -.2em; }
+  img.art.head { width: 1.3em; height: 1.3em; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #FFF8EC, #F7DDBA); box-shadow: 0 2px 6px rgba(90,60,30,.25); }
   .tile .e { font-size: calc(var(--cs) * .48); line-height: 1; filter: drop-shadow(0 2px 0 rgba(0,0,0,.15)); margin-top: -4%; }
   .tile .n { font-weight: bold; font-size: calc(var(--cs) * .16); margin-top: 3%; padding: 0 6px; border-radius: 99px; background: rgba(255,255,255,.35); }
   .tile.big { box-shadow: inset 0 calc(var(--cs) * -.07) 0 rgba(0,0,0,.16), inset 0 2px 0 rgba(255,255,255,.65), 0 3px 5px rgba(60,30,10,.28), 0 0 calc(var(--cs) * .18) rgba(255,200,80,.65); }
@@ -246,6 +251,7 @@
 
 <script src="js/strings.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/art.js"></script>
 <script src="js/scene.js"></script>
 <script>
 /*
@@ -414,7 +420,7 @@ function buildBoard() {
 function tileEl(tl, cls) {
   const d = document.createElement('div'); const s = snack(tl.v);
   d.className = 'tile ' + (cls || '') + (tl.v >= 128 ? ' big' : ''); d.style.setProperty('--c', s.bg); d.style.color = s.fg;
-  d.innerHTML = `<span class="e">${s.e}</span><span class="n">${tl.v}</span>`;
+  d.innerHTML = `<span class="e">${HSSArt.snackHTML(tl.v, s.e)}</span><span class="n">${tl.v}</span>`;
   d.setAttribute('aria-label', `${s.name} ${tl.v}`);
   d.dataset.x = tl.x; d.dataset.y = tl.y;
   return d;
@@ -450,9 +456,9 @@ function renderHud() {
   $('spatulaBtn').disabled = !(P.spatula > 0);
   $('orderMeter').style.width = Math.round(S.orderProgress * 100) + '%';
   const next = LEVELS.find(v => v > S.best && v >= 8);
-  $('orderText').textContent = next ? t('next', { e: snack(next).e, name: snack(next).name }) : t('allDone');
+  $('orderText').innerHTML = next ? HSSArt.textHTML(t('next', { e: snack(next).e, name: snack(next).name })) : HSSArt.textHTML(t('allDone'));
   $('orderSub').textContent = '🛎️ ' + t('customerIn');
-  $('ladder').innerHTML = LEVELS.map(v => `<span class="${v <= S.best ? 'got' : v === next ? 'next' : ''}" title="${snack(v).name}">${SNACKS[v].e}</span>`).join('');
+  $('ladder').innerHTML = LEVELS.map(v => `<span class="${v <= S.best ? 'got' : v === next ? 'next' : ''}" title="${snack(v).name}">${HSSArt.snackHTML(v, SNACKS[v].e)}</span>`).join('');
   if (!busy()) audio.setMode(freeCells(S.grid).length <= 2 ? 'tense' : 'play');
 }
 function nudge(dir) { boardEl.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${VEC[dir].x * 6}px,${VEC[dir].y * 6}px)` }, { transform: 'translate(0,0)' }], { duration: 140 }); }
@@ -581,9 +587,9 @@ function askQuestion(level, who) {
   current = makeQuestion(); answered = false;
   if (who) person = { n: who[0], f: who[1], story: true };
   else { const pool = REGULARS.filter(r => r[0] !== lastRegular); const r = pick(pool); lastRegular = r[0]; person = { n: r[0], f: r[1] }; }
-  $('qFace').textContent = person.f;
+  $('qFace').innerHTML = HSSArt.headHTML(person.n, person.f);
   $('qName').textContent = tName(person.n);
-  $('qSub').textContent = level ? t('wantsNew', { e: snack(level).e, name: snack(level).name }) : (STR[lang].regularsWhy[person.n] || '');
+  $('qSub').innerHTML = HSSArt.textHTML(level ? t('wantsNew', { e: snack(level).e, name: snack(level).name }) : (STR[lang].regularsWhy[person.n] || ''));
   $('qTag').textContent = tSubj(current.s) + (current.review ? ' · ' + t('review') : '') + (GEN[current.s] ? ' · ' + t('level', { n: current.lv }) : '');
   $('qText').textContent = current.q;
   const box = $('qChoices'); box.innerHTML = '';
@@ -593,7 +599,7 @@ function askQuestion(level, who) {
   $('qRewards').classList.remove('show');
   $('qNextRow').style.display = 'none';
   $('qOverlay').classList.add('show');
-  scene.customer(person.f); scene.setFocus(true);
+  scene.customer(person.f, person.n); scene.setFocus(true);
   audio.setMode('quiz'); audio.sfx('bell'); qStart = Date.now();
 }
 function answer(btn, choice) {
@@ -664,8 +670,8 @@ function showStory(v, after, replay) {
   const ch = t('ch')[v], who = CH_WHO[v]; let i = 0;
   if (!replay) { if (v === 0) P.introSeen = true; else P.story = Math.max(P.story || 0, v); saveProfile(); }
   $('sTag').textContent = v ? t('chapter', { n: CHAPTERS.indexOf(v) + 1 }) : t('story');
-  $('sTitle').textContent = ch.title; $('sFace').textContent = who[1]; $('sName').textContent = tName(who[0]);
-  $('sItem').innerHTML = v ? `<span class="e">${SNACKS[v].e}</span>${esc(t('newMenu', { e: '', name: snack(v).name }).replace(/\s+/g, ' '))}` : '';
+  $('sTitle').textContent = ch.title; $('sFace').innerHTML = HSSArt.headHTML(who[0], who[1]); $('sName').textContent = tName(who[0]);
+  $('sItem').innerHTML = v ? `<span class="e">${HSSArt.snackHTML(v, SNACKS[v].e)}</span>${esc(t('newMenu', { e: '', name: snack(v).name }).replace(/\s+/g, ' '))}` : '';
   const show = () => {
     $('sLine').textContent = ch.lines[i];
     $('sDots').textContent = ch.lines.map((_, k) => k === i ? '●' : '○').join('');
@@ -827,9 +833,9 @@ function shop() {
 function journal() {
   const chs = [0].concat(CHAPTERS).map(v => {
     const open = v === 0 ? P.introSeen : v <= (P.story || 0), ch = t('ch')[v];
-    return `<div class="item"><span class="sw" style="font-size:22px">${v ? SNACKS[v].e : '🚚'}</span><span class="nm">${v ? esc(t('chapter', { n: CHAPTERS.indexOf(v) + 1 })) + ' · ' : ''}${open ? esc(ch.title) : esc(t('locked', { e: SNACKS[v || 2].e }))}</span>${open ? `<button class="btn" data-ch="${v}">${t('read')}</button>` : ''}</div>`;
+    return `<div class="item"><span class="sw" style="font-size:22px">${v ? HSSArt.snackHTML(v, SNACKS[v].e) : '🚚'}</span><span class="nm">${v ? esc(t('chapter', { n: CHAPTERS.indexOf(v) + 1 })) + ' · ' : ''}${open ? esc(ch.title) : HSSArt.textHTML(t('locked', { e: SNACKS[v || 2].e }))}</span>${open ? `<button class="btn" data-ch="${v}">${t('read')}</button>` : ''}</div>`;
   }).join('');
-  const regs = REGULARS.filter(r => P.served[r[0]]).map(r => `<div class="item"><span class="sw" style="font-size:22px">${r[1]}</span><span class="nm"><b>${esc(tName(r[0]))}</b><br><span class="small">${esc(STR[lang].regularsWhy[r[0]])}</span></span><span>${'❤️'.repeat(Math.min(5, P.served[r[0]]))}</span></div>`).join('') || `<p class="small">${esc(t('noRegulars'))}</p>`;
+  const regs = REGULARS.filter(r => P.served[r[0]]).map(r => `<div class="item"><span class="sw" style="font-size:22px">${HSSArt.headHTML(r[0], r[1])}</span><span class="nm"><b>${esc(tName(r[0]))}</b><br><span class="small">${esc(STR[lang].regularsWhy[r[0]])}</span></span><span>${'❤️'.repeat(Math.min(5, P.served[r[0]]))}</span></div>`).join('') || `<p class="small">${esc(t('noRegulars'))}</p>`;
   openM(`<h2>${t('journalTitle')}</h2>${chs}<h3 style="margin:12px 0 2px;font-size:16px">${t('regulars')}</h3>${regs}<div class="row"><button class="btn primary" id="jBack">${t('back')}</button></div>`);
   MC.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { closeM(); showStory(+b.dataset.ch, journal, true); });
   on('jBack', openPause);
@@ -895,7 +901,7 @@ const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: r
 let introScene = null, introStep = 0, introTimer = 0, introDone = null;
 const INTRO = [ // [sky level, music theme, what happens]
   [2048, 4, sc => sc.festival(1)], [2, 0, sc => sc.festival(0)], [64, 1, sc => { if (!reduceMotion) sc.drive(null); }],
-  [512, 3, sc => sc.customer('👦')], [2048, 4, sc => sc.festival(reduceMotion ? 1 : 2)]];
+  [512, 3, sc => sc.customer('👦', 'Hajun')], [2048, 4, sc => sc.festival(reduceMotion ? 1 : 2)]];
 function showIntro(done) {
   introDone = done; introStep = 0; store.set('intro', true);
   $('iOverlay').classList.add('show'); scene.pause(true);
