@@ -73,7 +73,7 @@ THEMES.forEach(t => { t.melody = makeMelody(t); });
 // Orchestral recordings of the themes (js/bgm.js), by theme: file name and loop length in seconds (16 bars).
 // The code music keeps its clock running underneath (merge notes follow its chords) but goes silent while a file plays.
 const BGM_IDS = ['sunrise', 'lunch', 'breezy', 'golden', 'festival'];
-const BGM_FILES = {};
+const BGM_FILES = {"sunrise": 44.6512, "lunch": 38.4, "breezy": 41.7391, "golden": 48.0, "festival": 36.2264};
 
 function create(store) {
   const S = Object.assign({ music: .7, sfx: .85 }, store.get('audio', {}));
