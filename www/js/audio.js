@@ -70,13 +70,17 @@ function makeMelody(th) {
   return bars;
 }
 THEMES.forEach(t => { t.melody = makeMelody(t); });
+// Orchestral recordings of the themes (js/bgm.js), by theme: file name and loop length in seconds (16 bars).
+// The code music keeps its clock running underneath (merge notes follow its chords) but goes silent while a file plays.
+const BGM_IDS = ['sunrise', 'lunch', 'breezy', 'golden', 'festival'];
+const BGM_FILES = {};
 
 function create(store) {
   const S = Object.assign({ music: .7, sfx: .85 }, store.get('audio', {}));
   let muted = !!store.get('muted', false);
   let ac = null, master, musicG, duckG, sfxG, revIn, layers = {}, noise;
   let theme = THEMES[0], pendingTheme = null, mode = 'play', step = 0, nextT = 0, timer = null;
-  let running = false, hidden = false, chordLog = [];
+  let running = false, hidden = false, chordLog = [], fileOn = false, fileName = null;
   const save = () => store.set('audio', { music: S.music, sfx: S.sfx });
 
   function build() {
@@ -98,10 +102,11 @@ function create(store) {
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     noise = nb;
     applyMode(true);
+    if (window.BGM) BGM.init(ac, musicG, BGM_FILES, 'media/music/');
   }
   function applyMode(now) {
     if (!ac) return; const m = MODES[mode] || MODES.play, t = ac.currentTime, tc = now ? .01 : .35;
-    Object.keys(layers).forEach(k => layers[k].gain.setTargetAtTime(m[k] * (k === 'drums' ? theme.drums ? 1 : .6 : 1), t, tc));
+    Object.keys(layers).forEach(k => layers[k].gain.setTargetAtTime(fileOn ? 0 : m[k] * (k === 'drums' ? theme.drums ? 1 : .6 : 1), t, tc));
     duckG.gain.setTargetAtTime(m.duck, t, tc);
   }
 
@@ -171,7 +176,9 @@ function create(store) {
     if (s === 0 && pendingTheme) { theme = pendingTheme; pendingTheme = null; applyMode(); }
     const bar = Math.floor(st / 16) % 8, th = theme;
     const [root] = th.prog[bar % th.prog.length];
-    if (s === 0) { const notes = chordNotes(th, bar); pad(t, notes, sd * 16); chordLog.push({ t, notes: th.prog[bar % th.prog.length], key: th.key }); if (chordLog.length > 4) chordLog.shift(); }
+    if (s === 0) { chordLog.push({ t, notes: th.prog[bar % th.prog.length], key: th.key }); if (chordLog.length > 4) chordLog.shift(); syncFile(t, bar, sd); }
+    if (fileOn) return; // the recording is playing: keep the clock, skip the notes
+    if (s === 0) pad(t, chordNotes(th, bar), sd * 16);
     // bass: root on the listed steps, the fifth on off-steps for bouncier themes
     if (th.bass.includes(s)) { const n = th.key - 24 + root + (s === 0 || s === 8 ? 0 : (s % 4 === 2 ? 7 : 12)); bass(t, n, sd * (s === 0 ? 3 : 1.6)); }
     const mel = th.melody[bar]; if (mel.row[s]) voice(th.lead, t, mel.row[s] + (th.lead === 'bell' ? 12 : 0), mel.len[s] * sd, layers.lead, .9);
@@ -181,6 +188,18 @@ function create(store) {
     if (th.drums === 2 && (s === 4 || s === 12)) { [0, .012, .024].forEach(o => noiseHit(t + o, layers.drums, 'bandpass', 1500, .9, .09, .07)); }
     if (mode === 'tense' && s % 2 === 1) noiseHit(t, layers.drums, 'highpass', 8000, .7, .025, .03);
   }
+  // Start (or keep) the theme's recording, lined up with the code music's bar count so chords match.
+  function syncFile(t, bar, sd) {
+    if (!window.BGM) return;
+    const name = BGM_IDS[THEMES.indexOf(theme)];
+    if (name === fileName) return;
+    fileName = name;
+    if (!BGM.has(name)) { if (fileOn) { fileOn = false; applyMode(); } BGM.stop(.8); return; }
+    if (!BGM.bufs[name] && fileOn) { fileOn = false; applyMode(); } // not downloaded yet: code music fills in
+    BGM.play(name, { when: t - bar * sd * 16, fadeIn: .6, fadeOut: .8,
+      onStart: () => { if (fileName === name) { fileOn = true; applyMode(); } },
+      onFail: () => { if (fileName === name) { fileOn = false; applyMode(); } } });
+  }
   function loop() {
     if (!ac) return;
     const sd = 60 / theme.bpm / 4;
@@ -188,7 +207,8 @@ function create(store) {
     while (nextT < ac.currentTime + .14) { schedule(step, nextT); nextT += sd; step++; }
   }
   function startLoop() { if (timer || hidden || muted || S.music <= 0 || !ac) return; nextT = ac.currentTime + .06; timer = setInterval(loop, 30); loop(); running = true; }
-  function stopLoop() { clearInterval(timer); timer = null; running = false; }
+  // (the recording stops too; it restarts on the beat when the clock does)
+  function stopLoop() { clearInterval(timer); timer = null; running = false; if (window.BGM && fileName) { BGM.stop(.3); fileName = null; } }
 
   // ---- public API ----
   const api = {
