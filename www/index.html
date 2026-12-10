@@ -198,7 +198,7 @@
     <button class="btn power" id="spatulaBtn">🍳 <span id="lSpatula">Spatula</span> <span class="count" id="spatulaCount">0</span></button>
     <span class="spacer"></span>
     <span class="timer" id="timer"></span>
-    <button class="btn" id="menuBtn" aria-label="Menu">⏸</button>
+    <button class="btn" id="menuBtn" aria-label="Menu">⏸ <span id="lMenu">Menu</span></button>
   </div>
   <div class="boardWrap" id="boardWrap">
     <div class="board" id="board"></div>
@@ -288,7 +288,7 @@ function applyLang() {
   $('lUndo').textContent = t('undo'); $('lSpatula').textContent = t('spatula');
   $('lUndoPlus').textContent = t('undoPlus'); $('lSpatulaPlus').textContent = t('spatulaPlus');
   $('qNext').textContent = t('backToTruck');
-  $('menuBtn').setAttribute('aria-label', t('paused'));
+  $('menuBtn').setAttribute('aria-label', t('paused')); $('lMenu').textContent = t('menu');
 }
 
 // ---------- Snacks ----------
@@ -773,7 +773,10 @@ function openPause() {
   if (isOpen('qOverlay') || isOpen('sOverlay') || driving) return;
   if (picking) $('spatulaBtn').click();
   openM(`<h2>${t('paused')}</h2>
-    <button class="btn primary" id="resume" style="width:100%">${t('resume')}</button>
+    <div class="grid2">
+      <button class="btn primary" id="resume">${t('resume')}</button><button class="btn" id="mSaveExit">${t('saveExit')}</button>
+    </div>
+    <p class="small" style="margin:6px 0 12px">${esc(t('autoSaved'))}</p>
     <div class="grid2">
       <button class="btn" id="mJournal">${t('journal')}</button><button class="btn" id="mShop">${t('shop')}</button>
       <button class="btn" id="mSound">${t('sound')}</button><button class="btn" id="mLang">${t('language')}</button>
@@ -781,9 +784,16 @@ function openPause() {
       <button class="btn" id="mParent">${t('parent')}</button><button class="btn" id="mIntro">${t('intro')}</button>
     </div>
     <p class="small">${t('license')}</p>`, 'pause');
-  on('resume', closeM); on('mJournal', journal); on('mShop', shop); on('mSound', sound); on('mLang', language);
+  on('resume', closeM); on('mSaveExit', saveExit); on('mJournal', journal); on('mShop', shop); on('mSound', sound); on('mLang', language);
   on('mHow', () => howTo(openPause)); on('mParent', parentGate); on('mIntro', () => { closeM(); showIntro(openPause); });
   on('mNew', () => { openM(`<h2>${t('newDay')}</h2><p>${esc(t('newDayQ'))}</p><div class="row"><button class="btn" id="nNo">${t('no')}</button><button class="btn primary" id="nYes">${t('yes')}</button></div>`); on('nNo', openPause); on('nYes', startNew); });
+}
+// the app closes; in a browser tab we can't close it, so just say it is safe to
+function saveExit() {
+  save(); audio.sfx('good');
+  if (capApp && capApp.exitApp) { capApp.exitApp(); return; }
+  openM(`<h2>${t('savedTitle')}</h2><p>${esc(t('savedText'))}</p><div class="row"><button class="btn primary" id="sBack">${t('resume')}</button></div>`, 'pause');
+  on('sBack', closeM);
 }
 $('menuBtn').onclick = () => { if (!busy()) { audio.sfx('tap'); openPause(); } };
 function howTo(back) {
