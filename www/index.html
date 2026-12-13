@@ -252,6 +252,7 @@
 <script src="js/strings.js"></script>
 <script src="js/bgm.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/endcard.js"></script>
 <script src="js/art.js"></script>
 <script src="js/scene.js"></script>
 <script>
@@ -661,7 +662,7 @@ function winSequence() {
   driving = true; audio.sfx('drive');
   scene.drive(() => {
     driving = false; sceneSync(true); scene.festival(2); fx.confetti(); audio.sfx('chapter');
-    if (2048 > (P.story || 0)) showStory(2048, showWin); else setTimeout(showWin, 1200);
+    showEndCard(true, () => { if (2048 > (P.story || 0)) showStory(2048, showWin); else setTimeout(showWin, 400); });
   });
 }
 
@@ -757,8 +758,18 @@ function sessionSummary() {
 }
 function showWin() { openM(`<h2>${t('winTitle')}</h2><p>${esc(t('winText'))}</p>${sessionSummary()}<div class="row"><button class="btn primary" id="keepBtn">${t('keep')}</button><button class="btn" id="newBtn">${t('newGame')}</button></div>`, 'end');
   on('keepBtn', () => { S.keep = true; save(); closeM(); }); on('newBtn', startNew); audio.sfx('good'); }
+/* full-screen picture card with its own song when the game is won or the grill fills up;
+   it stays up as long as the song plays (tap skips), then `then` runs */
+function showEndCard(win, then) {
+  if (!window.EndCard || EndCard.isOpen()) return then();
+  audio.hold(true);
+  EndCard.show({ img: 'art/end/' + (win ? 'win' : 'lose') + '.webp', win, cue: win ? 'end_win' : 'end_lose',
+    title: t(win ? 'ecWin' : 'ecLose'), sub: t(win ? 'ecWinSub' : 'ecLoseSub'), hint: t('ecTap') })
+    .then(() => { audio.hold(false); then(); });
+}
 function showOver() {
-  if (isOpen('mOverlay')) return;
+  if (isOpen('mOverlay') || (window.EndCard && EndCard.isOpen())) return;
+  if (!S.overCarded) { S.overCarded = true; return showEndCard(false, showOver); }
   const canSave = P.spatula > 0 || (P.undo > 0 && history.length);
   openM(`<h2>${t('overTitle')}</h2><p>${esc(t('overText', { s: S.score, e: snack(S.best || 2).e, v: S.best || 2 }))}</p>${canSave ? `<p class="small">${esc(t('overTip'))}</p>` : ''}${sessionSummary()}<div class="row">${canSave ? `<button class="btn" id="contBtn">${t('usePower')}</button>` : ''}<button class="btn primary" id="newBtn">${t('newGame')}</button></div>`, 'end');
   if (canSave) on('contBtn', () => { S.over = false; closeM(); });
@@ -951,7 +962,7 @@ if (!store.get('intro', false)) setTimeout(() => showIntro(afterIntro), 200); el
 guard(); guarded = false; // browsers may skip an entry added before any tap, so the first tap adds one more
 document.addEventListener('visibilitychange', () => { if (document.hidden && !busy() && !timeUp) openPause(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__hss = { get S() { return S; }, P, move, askQuestion, GEN, BANK, get current() { return current; }, audio, scene };
+window.__hss = { get S() { return S; }, P, move, askQuestion, GEN, BANK, get current() { return current; }, audio, scene, showOver, showEndCard };
 })();
 </script>
 </body>

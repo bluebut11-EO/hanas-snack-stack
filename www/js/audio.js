@@ -73,7 +73,7 @@ THEMES.forEach(t => { t.melody = makeMelody(t); });
 // Orchestral recordings of the themes (js/bgm.js), by theme: file name and loop length in seconds (16 bars).
 // The code music keeps its clock running underneath (merge notes follow its chords) but goes silent while a file plays.
 const BGM_IDS = ['sunrise', 'lunch', 'breezy', 'golden', 'festival'];
-const BGM_FILES = {"sunrise": 178.6047, "lunch": 153.6, "breezy": 166.9565, "golden": 192.0, "festival": 153.9623};
+const BGM_FILES = {"end_win": 10.815, "end_lose": 11.833, "sunrise": 178.6047, "lunch": 153.6, "breezy": 166.9565, "golden": 192.0, "festival": 153.9623};
 
 function create(store) {
   const S = Object.assign({ music: .7, sfx: .85 }, store.get('audio', {}));
@@ -222,6 +222,8 @@ function create(store) {
     },
     setTheme(i) { const th = THEMES[Math.max(0, Math.min(THEMES.length - 1, i))]; if (th === theme && !pendingTheme) return; if (!running) theme = th; else pendingTheme = th; },
     setMode(m) { if (mode === m) return; mode = m; applyMode(); },
+    // pause the music while an ending card plays its own song, then pick it up again
+    hold(on) { if (!ac) return; if (on) stopLoop(); else startLoop(); },
     get mode() { return mode; },
     get settings() { return { music: S.music, sfx: S.sfx, muted }; },
     setVolume(kind, v) { S[kind] = v; save(); if (!ac) return; if (kind === 'music') { musicG.gain.setTargetAtTime(v * .5, ac.currentTime, .05); if (v > 0) startLoop(); else stopLoop(); } else sfxG.gain.setTargetAtTime(v * .8, ac.currentTime, .05); },
